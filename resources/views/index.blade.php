@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#007bff"/>
+  <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
+  <link rel="manifest" href="{{ asset('/manifest.json') }}">
+  <title>SATU DATA LAZ AL-BAHJAH</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="{{ asset('css/style2.css') }}">
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"> 
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"> 
+</head>
+<body>
+  <!-- Tombol Install -->
+<button id="pwa-install-btn" style="display:none; position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 8px; z-index: 1000;">
+    Install App
+</button>
+  <div class="app-container">
+    <header>
+      <p class="greeting">SATU DATA</p>
+      <h1 class="location">LAZ AL-BAHJAH BARAT</h1>
+      <div class="search-box">
+        <input type="text" placeholder="Mencari sesuatu?" />
+      </div>
+    </header>
+
+    <section class="donation-card">
+      <div class="donation-wrapper">
+        <h2 class="total-donation">Rp {{ number_format($total_donasi, 0, ',', '.') }}</h2>
+        <p class="label">Perolehan hari ini</p>
+        <div class="stats">
+          <div class="stat-item">
+            <p class="stat-value">{{ $jumlah_donatur }}</p>
+            <p class="stat-label">Donatur</p>
+          </div>
+          <div class="stat-item">
+            <p class="stat-value">{{ $jumlah_csAktif }}</p>
+            <p class="stat-label">Jumlah CS Aktif</p>
+          </div>
+          <div class="stat-item">
+            <p class="stat-value">{{ $jumlah_donasi }}</p>
+            <p class="stat-label">Jumlah Donasi</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADDITIVE: Insight Cards Section - tidak menghapus logic lama -->
+    <section class="insight-cards">
+      <div class="insight-scroll">
+        
+        <!-- Card 1: Trend Hari Ini -->
+        <div class="insight-card trend">
+          <div class="insight-header">
+            <i class="bi bi-graph-up-arrow insight-icon"></i>Trend Hari Ini
+          </div>
+          <div class="insight-main">
+            @if($trend_percentage > 0)
+              +{{ $trend_percentage }}%
+            @elseif($trend_percentage < 0)
+              {{ $trend_percentage }}%
+            @else
+              0%
+            @endif
+            <div class="insight-main-subtitle">dari kemarin</div>
+          </div>
+          <div class="insight-sub">
+            <i class="bi bi-currency-dollar"></i>Rata-rata: Rp {{ number_format($average_donasi, 0, ',', '.') }}
+          </div>
+        </div>
+
+        <!-- Card 2: Top Performer -->
+        <div class="insight-card performance">
+          <div class="insight-header">
+            <i class="bi bi-trophy insight-icon"></i>Top Performer
+          </div>
+          <div class="insight-main">
+            @if($top_cs)
+              {{ $top_cs->nama_cs }}
+              @php
+                $top_percentage = $top_cs->target_harian > 0 ? round(($top_cs->total_perolehan / $top_cs->target_harian) * 100) : 0;
+              @endphp
+              <div class="insight-main-subtitle">{{ $top_percentage }}% dari target</div>
+            @else
+              -
+              <div class="insight-main-subtitle">Belum ada data</div>
+            @endif
+          </div>
+          <div class="insight-sub">
+            <i class="bi bi-fire"></i>{{ $cs_above_target }} CS above target
+          </div>
+        </div>
+
+        <!-- Card 4: Target Progress -->
+        <div class="insight-card">
+          <div class="insight-header">
+            <i class="bi bi-bullseye insight-icon"></i>Target Progress
+          </div>
+          <div class="insight-main">
+            {{ $target_progress }}%
+            <div class="insight-main-subtitle">target keseluruhan hari ini</div>
+          </div>
+          <div class="insight-sub">
+            @php
+              $remaining = $total_target_harian - $total_donasi;
+            @endphp
+            @if($remaining > 0)
+              <i class="bi bi-exclamation-circle"></i>Sisa Rp {{ number_format($remaining, 0, ',', '.') }}
+            @else
+              <i class="bi bi-check-circle"></i>Target tercapai!
+            @endif
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="services-grid">
+  <!-- Form Penyebaran -->
+  <a href="{{ url('/penyebaran') }}" class="service">
+    <i class="bi bi-building"></i><span>Penyebaran Kencleng</span>
+  </a>
+
+  <!-- Form Pengambilan -->
+  <a href="{{ url('/pengambilan') }}" class="service">
+    <i class="bi bi-truck"></i><span>Pengambilan Kencleng</span>
+  </a>
+
+  <!-- Laporan CRM -->
+  <a href="{{ url('/crm') }}" class="service">
+    <i class="bi bi-clipboard-data"></i><span>Laporan CS CRM</span>
+  </a>
+
+  <!-- Kalkulator Zakat -->
+  <a href="{{ url('/kalkulator') }}" class="service">
+    <i class="bi bi-calculator"></i><span>Kalkulator Zakat</span>
+  </a>
+
+  <!-- Absensi Harian CS -->
+  <a href="{{ url('/absen-cs') }}" class="service">
+    <i class="bi bi-clock-history"></i><span>Absensi Harian</span>
+  </a>
+
+  <!-- Absensi Ubudiyah -->
+  <a href="{{ url('/kehadiran') }}" class="service">
+    <i class="bi bi-moon-stars"></i><span>Absensi Ubudiyah</span>
+  </a>
+</section>
+
+    <section class="promo-banner">
+  <div class="slider" id="slider">
+    <div class="slide">
+      <img src="{{ asset('images/slide1.jpg') }}"  alt="Slide 1" />
+      <div class="banner-text">
+        <h2>Berita Pondok</h2>
+        <button onclick="nextSlide()"><i class="bi bi-arrow-right-circle-fill"></i></button>
+      </div>
+    </div>
+    <div class="slide">
+      <img src="{{ asset('images/slide2.jpg') }}"  alt="Slide 2" />
+      <div class="banner-text">
+        <h2>Info Terbaru</h2>
+        <button onclick="nextSlide()"><i class="bi bi-arrow-right-circle-fill"></i></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+    <!-- ADDITIVE: AI-Generated Insight -->
+    @if(!empty($ai_insight))
+    <section class="ai-insight">
+      <div class="ai-insight-header">
+        <i class="bi bi-lightbulb"></i> Smart Insights
+      </div>
+      <p class="ai-insight-text">{{ $ai_insight }}</p>
+      <div class="ai-insight-footer">
+        <span><i class="bi bi-clock"></i> Real-time analysis</span>
+        <span class="ai-badge"><i class="bi bi-stars"></i> Powered by AI</span>
+      </div>
+    </section>
+    @else
+    <section class="ai-insight">
+      <div class="ai-insight-header">
+        <i class="bi bi-info-circle"></i> Smart Insights
+      </div>
+      <p class="ai-insight-text">Insight sedang dimuat... Sistem AI sedang menganalisis data terkini untuk memberikan rekomendasi strategis.</p>
+      <div class="ai-insight-footer">
+        <span><i class="bi bi-hourglass-split"></i> Loading...</span>
+        <span class="ai-badge"><i class="bi bi-gear"></i> Processing</span>
+      </div>
+    </section>
+    @endif
+
+    <!-- Performa CS -->
+    <section class="cs-performance">
+      <h2>Performa CS Hari Ini:</h2>
+      @if($csPerformances->isEmpty())
+        <p>Belum ada data masuk hari ini.</p>
+      @else
+        <div class="cs-list">
+          @foreach($csPerformances as $index => $cs)
+            <div class="cs-item {{ $index >= 4 ? 'cs-hidden' : '' }}" style="margin-bottom: 1rem; cursor:pointer;" onclick="showCsModal({{ $cs->id }})">
+              <div class="cs-info">
+                <img src="{{ asset('images/icon.png') }}" alt="CS Avatar" />
+                <div>
+                  <p class="cs-nama">{{ $cs->nama_cs }}</p>
+                  <p class="cs-tim">{{ $cs->tim }}</p>
+                </div>
+              </div>
+              <div class="cs-perolehan">
+                <p class="jumlah">Rp {{ number_format($cs->total_perolehan, 0, ',', '.') }}</p>
+                @php
+                  $target = $cs->target_harian ?? 0;
+                  $perolehan = $cs->total_perolehan;
+                  $persen = $target > 0 ? ($perolehan / $target) * 100 : 0;
+                  if ($persen >= 100) {
+                      $warnaPersen = 'green';
+                      $ikon = '🎉';
+                  } elseif ($persen >= 60) {
+                      $warnaPersen = 'orange';
+                      $ikon = '🟡';
+                  } else {
+                      $warnaPersen = 'red';
+                      $ikon = '💸';
+                  }
+                  $lebarBar = min($persen, 100);
+                  $selisih = $perolehan - $target;
+                @endphp
+                <p class="persen" style="color: {{ $warnaPersen }}">
+                  @if($selisih < 0)
+                    {{ $ikon }} Kurang Rp {{ number_format(abs($selisih), 0, ',', '.') }} dari Target
+                  @else
+                    {{ $ikon }} Lebih Rp {{ number_format($selisih, 0, ',', '.') }} dari Target
+                  @endif
+                </p>
+                <p class="donasi-count" style="margin: 4px 0; font-size: 0.9rem; color: #333;">
+                  💰 {{ $cs->jumlah_donasi ?? 0 }} Donasi Hari Ini
+                </p>
+                <p class="database-count" style="margin: 4px 0; font-size: 0.9rem; color: #555;">
+                  🗃️ {{ $cs->jml_database ?? 0 }} Database
+                </p>
+                <div style="background-color: #eee; height: 8px; border-radius: 5px; overflow: hidden;">   
+                  <div style="width: {{ $lebarBar }}%; background-color: {{ $warnaPersen }}; height: 100%;"></div>
+                </div>
+              </div>
+            </div>
+          @endforeach
+        </div>
+        @if($csPerformances->count() > 4)
+          <div style="text-align: center; margin-top: 1rem; margin-bottom: 5rem;">
+            <button id="toggleCsButton" onclick="toggleCS()" style="padding: 0.5rem 1rem; border: none; background-color: #046937; color: white; border-radius: 5px; cursor: pointer;">
+              Tampilkan Semua
+            </button>
+          </div>
+        @endif
+      @endif
+      <!-- Modal Pop Up Detail CS -->
+      <div id="csModal" class="modal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; overflow:auto; background:rgba(0,0,0,0.5);">
+        <div class="modal-content" style="background:#fff; margin:10% auto; padding:20px; border-radius:10px; width:90%; max-width:400px; position:relative;">
+          <span class="close" onclick="closeCsModal()" style="position:absolute; top:10px; right:20px; font-size:24px; cursor:pointer;">&times;</span>
+          <div id="csModalBody">
+            <!-- Detail CS akan muncul di sini -->
+          </div>
+        </div>
+      </div>
+
+    <script>
+    // Simpan data CS ke JS agar bisa diakses saat klik
+    const csData = @json($csPerformances);
+
+    function showCsModal(csId) {
+      const cs = csData.find(item => item.id == csId);
+      if (!cs) return;
+      let persen = (cs.target_harian ?? 0) > 0 ? (cs.total_perolehan / cs.target_harian) * 100 : 0;
+      let warnaPersen = persen >= 100 ? 'green' : persen >= 60 ? 'orange' : 'red';
+      let tanda = persen >= 60 ? '+' : '-';
+      let ikon = persen >= 100 ? '🎉' : persen >= 60 ? '🟡' : '💸';
+      let lebarBar = Math.min(persen, 100);
+
+      document.getElementById('csModalBody').innerHTML = `
+        <div style="text-align:center;">
+          <img src="{{ asset('images/icon.png') }}" style="border-radius:50%; margin-bottom:10px; width:60px; height:60px;" />
+          <h3>${cs.nama_cs}</h3>
+          <p><b>Tim:</b> ${cs.tim}</p>
+          <p><b>Perolehan:</b> Rp ${parseInt(cs.total_perolehan).toLocaleString('id-ID')}</p>
+          <p><b>Target Harian:</b> Rp ${parseInt(cs.target_harian).toLocaleString('id-ID')}</p>
+          <p style="color:${warnaPersen};"><b>${ikon} ${tanda}${Math.abs(persen).toFixed(1)}% dari target</b></p>
+          <div style="background:#eee; height:8px; border-radius:5px; overflow:hidden; margin-bottom:10px;">
+            <div style="width:${lebarBar}%; background:${warnaPersen}; height:100%;"></div>
+          </div>
+          <p><b>Jumlah Donasi Hari Ini:</b> ${cs.jumlah_donasi ?? 0}</p>
+          <p><b>Database:</b> ${cs.jml_database ?? 0}</p>
+          <p><b>Keterangan:</b> ${cs.keterangan ?? '-'}</p>
+        </div>
+      `;
+      document.getElementById('csModal').style.display = 'block';
+    }
+
+    function closeCsModal() {
+      document.getElementById('csModal').style.display = 'none';
+    }
+    </script>
+    </section>
+
+    <nav class="menu-bar">
+      <div class="menu-item active">
+        <i class="bi bi-house-door-fill"></i>
+        <span>Home</span>
+      </div>
+      <a href="{{ url('#') }}" class="menu-item">
+        <i class="bi bi-robot"></i>
+        <span>Chat AI</span>
+      </a>
+      <a href="{{ url('https://abbarat.abdashboard.com/')  }}" class="menu-item">
+        <i class="bi bi-person-fill"></i>
+        <span>Admin</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- JS -->
+  <script src="{{ asset('js/script3.js') }}"></script>
+  <script src="https://unpkg.com/html5-qrcode"  type="text/javascript"></script>
+  <!-- PWA JS -->
+  <script src="{{ asset('/sw.js') }}"></script>
+  <script>
+      if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("/sw.js").then(
+              (registration) => {
+                  console.log("Service worker registration succeeded:", registration);
+              },
+              (error) => {
+                  console.error(`Service worker registration failed: ${error}`);
+              }
+          );
+      } else {
+          console.error("Service workers are not supported.");
+      }
+  </script>
+  <script>
+    let deferredPrompt;
+    const installBtn = document.getElementById('pwa-install-btn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = 'block';
+    });
+
+    installBtn.addEventListener('click', () => {
+        installBtn.style.display = 'none';
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+                console.log('PWA App installed');
+            } else {
+                console.log('PWA App dismissed');
+            }
+            deferredPrompt = null;
+        });
+    });
+</script>
+
+
+</body>
+</html>
