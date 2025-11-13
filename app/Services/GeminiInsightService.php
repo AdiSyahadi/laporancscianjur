@@ -25,12 +25,9 @@ class GeminiInsightService
 
     public function generateInsight($data)
     {
-        // PURE GEMINI AI - No more fallbacks!
-        $cacheKey = 'gemini_insight_' . md5(json_encode($data));
-        return Cache::remember($cacheKey, 30 * 60, function () use ($data) {
-            \Log::info('=== SMART INSIGHTS: PURE GEMINI AI CALL ===');
-            return $this->callGeminiAPI($data);
-        });
+        // FORCE BYPASS CACHE untuk debug Smart Insights - pastikan selalu call API
+        \Log::info('=== SMART INSIGHTS: FORCE CALLING GEMINI AI - NO CACHE ===');
+        return $this->callGeminiAPI($data);
     }
 
     /**
@@ -123,6 +120,8 @@ TUGAS: Buat insight operasional singkat yang:
 3. Berikan 1-2 saran actionable
 4. Maksimal 3 kalimat
 5. Gunakan Bahasa Indonesia casual
+6. JANGAN gunakan emoji atau simbol khusus
+7. JANGAN gunakan bullet points atau format khusus
 
 Contoh: 'Operasional hari ini cukup solid dengan target tercapai 85%. Tim perlu fokus mendukung 3 CS yang masih di bawah rata-rata agar performa keseluruhan meningkat.'
 
@@ -138,10 +137,12 @@ Jawab langsung tanpa pembuka:";
         $insight = preg_replace('/\n+/', ' ', $insight);
         $insight = preg_replace('/\s+/', ' ', $insight);
         
-        // Pastikan ada emoji di awal untuk visual appeal
-        if (!preg_match('/^[\p{So}\p{Sk}]/u', $insight)) {
-            $insight = '� ' . $insight;
-        }
+        // Hapus emoji atau karakter khusus yang tidak bisa di-render
+        $insight = preg_replace('/[\x{1F600}-\x{1F64F}]|[\x{1F300}-\x{1F5FF}]|[\x{1F680}-\x{1F6FF}]|[\x{1F1E0}-\x{1F1FF}]|[\x{2600}-\x{26FF}]|[\x{2700}-\x{27BF}]/u', '', $insight);
+        
+        // Clean up extra spaces setelah hapus emoji
+        $insight = preg_replace('/\s+/', ' ', $insight);
+        $insight = trim($insight);
         
         return $insight;
     }
