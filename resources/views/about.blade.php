@@ -603,6 +603,21 @@
           Dibangun khusus untuk memaksimalkan efisiensi fundraising dengan pendekatan data-driven. Sistem AI kami menganalisis pola perolehan, memberikan rekomendasi strategis, dan memprediksi target pencapaian secara real-time. Dengan fokus pada user experience dan keamanan enterprise-level, aplikasi ini menjadi solusi komprehensif untuk manajemen operasional modern.
         </div>
       </div>
+
+      <div class="info-box" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #86efac; cursor: pointer;" onclick="showPWAInstallPrompt()">
+        <div class="info-box-header">
+          <div class="info-box-icon">
+            <i class="bi bi-phone-fill"></i>
+          </div>
+          <h3 class="info-box-title">Install Aplikasi</h3>
+        </div>
+        <div class="info-box-content">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Install untuk akses lebih cepat & bekerja offline</span>
+            <i class="bi bi-download" style="font-size: 1.5rem; color: #00712D;"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="footer-section">
@@ -620,5 +635,60 @@
       </p>
     </div>
   </div>
+
+  <script>
+    let deferredPrompt;
+
+    // Capture the beforeinstallprompt event
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+    });
+
+    // Listen for app installed event
+    window.addEventListener('appinstalled', () => {
+        console.log('PWA was installed');
+        localStorage.setItem('pwa_installed', 'true');
+        alert('Aplikasi berhasil diinstall! Buka dari home screen perangkat Anda.');
+    });
+
+    // Check if PWA is already installed
+    function isPWAInstalled() {
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            return true;
+        }
+        if (window.navigator.standalone === true) {
+            return true;
+        }
+        if (localStorage.getItem('pwa_installed') === 'true') {
+            return true;
+        }
+        return false;
+    }
+
+    function showPWAInstallPrompt() {
+        // Check if already installed
+        if (isPWAInstalled()) {
+            alert('Aplikasi sudah terinstall! Buka dari home screen perangkat Anda.');
+            return;
+        }
+
+        if (!deferredPrompt) {
+            alert('Browser tidak mendukung instalasi PWA. Gunakan Chrome/Edge di Android atau Safari di iOS.');
+            return;
+        }
+
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+                console.log('PWA App installed');
+                localStorage.setItem('pwa_installed', 'true');
+            } else {
+                console.log('PWA App dismissed');
+            }
+            deferredPrompt = null;
+        });
+    }
+  </script>
 </body>
 </html>

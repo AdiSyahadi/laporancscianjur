@@ -24,10 +24,6 @@
   <script src="{{ asset('js/debug-performance.js') }}"></script>
 </head>
 <body>
-  <!-- Tombol Install -->
-<button id="pwa-install-btn" style="display:none; position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 8px; z-index: 1000;">
-    Install App
-</button>
   <div class="app-container">
     <header class="main-header">
       <div class="header-content">
@@ -547,26 +543,185 @@
   </script>
   <script>
     let deferredPrompt;
-    const installBtn = document.getElementById('pwa-install-btn');
 
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        installBtn.style.display = 'block';
+        
+        // Check if user has dismissed the prompt before OR already installed
+        const hasSeenPrompt = localStorage.getItem('pwa_install_dismissed');
+        const isInstalled = isPWAInstalled();
+        
+        if (!hasSeenPrompt && !isInstalled) {
+            // Show bottom sheet after 3 seconds
+            setTimeout(() => {
+                showPWABottomSheet();
+            }, 3000);
+        }
     });
 
-    installBtn.addEventListener('click', () => {
-        installBtn.style.display = 'none';
+    // Check if PWA is already installed
+    function isPWAInstalled() {
+        // Check if running in standalone mode (PWA installed)
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            return true;
+        }
+        
+        // Check if running as installed PWA on iOS
+        if (window.navigator.standalone === true) {
+            return true;
+        }
+        
+        // Check localStorage flag (set when app is installed)
+        if (localStorage.getItem('pwa_installed') === 'true') {
+            return true;
+        }
+        
+        return false;
+    }
+
+    // Listen for app installed event
+    window.addEventListener('appinstalled', () => {
+        console.log('PWA was installed');
+        localStorage.setItem('pwa_installed', 'true');
+        localStorage.setItem('pwa_install_dismissed', 'true');
+        dismissPWASheet();
+    });
+
+    function showPWABottomSheet() {
+        // Check if bottom sheet already exists
+        if (document.getElementById('pwaBottomSheet')) return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'pwaOverlay';
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 9998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        `;
+
+        const bottomSheet = document.createElement('div');
+        bottomSheet.id = 'pwaBottomSheet';
+        bottomSheet.style.cssText = `
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            padding: 1.5rem;
+            z-index: 9999;
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-width: 480px;
+            margin: 0 auto;
+        `;
+
+        bottomSheet.innerHTML = `
+            <div style="width: 40px; height: 4px; background: #e5e7eb; border-radius: 2px; margin: 0 auto 1.25rem;"></div>
+            
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
+                <div style="width: 56px; height: 56px; background: linear-gradient(135deg, #00712D 0%, #005a24 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.75rem; flex-shrink: 0;">
+                    <i class="bi bi-phone-fill"></i>
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="font-size: 1.125rem; font-weight: 700; color: #1a1a1a; margin: 0 0 0.25rem 0;">Install Aplikasi</h3>
+                    <p style="font-size: 0.875rem; color: #6b7280; margin: 0;">Akses lebih cepat & bekerja offline</p>
+                </div>
+                <button onclick="dismissPWASheet()" style="background: none; border: none; color: #9ca3af; font-size: 1.5rem; padding: 0.25rem; cursor: pointer; line-height: 1;">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+
+            <div style="background: #f8f9fa; border-radius: 12px; padding: 1rem; margin-bottom: 1.25rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                    <i class="bi bi-lightning-charge-fill" style="color: #00712D; font-size: 1.25rem;"></i>
+                    <span style="font-size: 0.875rem; color: #374151; font-weight: 500;">Akses instant tanpa browser</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                    <i class="bi bi-wifi-off" style="color: #00712D; font-size: 1.25rem;"></i>
+                    <span style="font-size: 0.875rem; color: #374151; font-weight: 500;">Bekerja offline</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <i class="bi bi-bell-fill" style="color: #00712D; font-size: 1.25rem;"></i>
+                    <span style="font-size: 0.875rem; color: #374151; font-weight: 500;">Notifikasi real-time</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem;">
+                <button onclick="dismissPWASheet(true)" style="flex: 1; padding: 0.875rem; background: #fff; color: #6b7280; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Nanti Saja
+                </button>
+                <button onclick="installPWA()" style="flex: 1; padding: 0.875rem; background: linear-gradient(135deg, #00712D 0%, #005a24 100%); color: #fff; border: none; border-radius: 10px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(0, 113, 45, 0.3);">
+                    <i class="bi bi-download"></i> Install Sekarang
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+        document.body.appendChild(bottomSheet);
+
+        // Trigger animation
+        requestAnimationFrame(() => {
+            overlay.style.opacity = '1';
+            bottomSheet.style.transform = 'translateY(0)';
+        });
+
+        // Close on overlay click
+        overlay.addEventListener('click', () => dismissPWASheet());
+    }
+
+    function dismissPWASheet(remember = false) {
+        const overlay = document.getElementById('pwaOverlay');
+        const bottomSheet = document.getElementById('pwaBottomSheet');
+        
+        if (!overlay || !bottomSheet) return;
+
+        overlay.style.opacity = '0';
+        bottomSheet.style.transform = 'translateY(100%)';
+
+        setTimeout(() => {
+            overlay.remove();
+            bottomSheet.remove();
+        }, 400);
+
+        if (remember) {
+            localStorage.setItem('pwa_install_dismissed', 'true');
+        }
+    }
+
+    function installPWA() {
+        if (!deferredPrompt) {
+            // Check if already installed
+            if (isPWAInstalled()) {
+                alert('Aplikasi sudah terinstall! Buka dari home screen perangkat Anda.');
+            } else {
+                alert('Browser tidak mendukung instalasi PWA atau aplikasi sudah terinstall');
+            }
+            dismissPWASheet();
+            return;
+        }
+
         deferredPrompt.prompt();
         deferredPrompt.userChoice.then((choiceResult) => {
             if (choiceResult.outcome === 'accepted') {
                 console.log('PWA App installed');
+                localStorage.setItem('pwa_installed', 'true');
+                localStorage.setItem('pwa_install_dismissed', 'true');
             } else {
                 console.log('PWA App dismissed');
             }
             deferredPrompt = null;
+            dismissPWASheet();
         });
-    });
+    }
 </script>
 
 
