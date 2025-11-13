@@ -19,75 +19,256 @@ class ChatbotController extends Controller
             ], 400);
         }
 
-        // Get real-time data from database
+        // === STEP 1: Aggregate ALL data once (SUPER POWERFUL & DYNAMIC) ===
         $today = Carbon::today();
+        $thisWeekStart = Carbon::now()->startOfWeek();
+        $thisMonthStart = Carbon::now()->startOfMonth();
         
-        $total_donasi = DB::table('laporans')
-            ->whereDate('tanggal', $today)
-            ->sum('jml_perolehan');
-
-        $jumlah_donatur = DB::table('laporans')
-            ->whereDate('tanggal', $today)
-            ->count(DB::raw('DISTINCT no_hp'));
-
-        $jumlah_csAktif = DB::table('laporans')
-            ->whereDate('tanggal', $today)
-            ->distinct('nama_cs')
-            ->count('nama_cs');
-
-        $jumlah_donasi = DB::table('laporans')
-            ->whereDate('tanggal', $today)
-            ->whereNotNull('no_hp')
-            ->whereNotNull('jml_perolehan')
-            ->count();
-
-        // Get top 3 CS performances
-        $topCS = DB::table('laporans')
-            ->select(
-                'nama_cs',
-                DB::raw('SUM(jml_perolehan) as total_perolehan'),
-                DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur')
-            )
-            ->whereDate('tanggal', $today)
-            ->groupBy('nama_cs')
-            ->orderByDesc('total_perolehan')
-            ->limit(3)
-            ->get();
-
-        // Calculate average donation
-        $avg_donasi = $jumlah_donatur > 0 ? round($total_donasi / $jumlah_donatur) : 0;
-
-        // Prepare context for Gemini
-        $context = "Kamu adalah AI Assistant untuk AB Barat, sebuah organisasi pengelola donasi. Berikut data real-time hari ini:\n\n";
-        $context .= "STATISTIK HARI INI (" . $today->format('d F Y') . "):\n";
-        $context .= "- Total Donasi: Rp " . number_format($total_donasi, 0, ',', '.') . "\n";
-        $context .= "- Jumlah Donatur: " . $jumlah_donatur . " orang\n";
-        $context .= "- CS Aktif: " . $jumlah_csAktif . " tim\n";
-        $context .= "- Total Transaksi: " . $jumlah_donasi . " donasi\n";
-        $context .= "- Rata-rata per Donatur: Rp " . number_format($avg_donasi, 0, ',', '.') . "\n\n";
+        // === TODAY DATA ===
+        $today_total_donasi = DB::table('laporans')->whereDate('tanggal', $today)->sum('jml_perolehan');
+        $today_jumlah_donatur = DB::table('laporans')->whereDate('tanggal', $today)->count(DB::raw('DISTINCT no_hp'));
+        $today_jumlah_csAktif = DB::table('laporans')->whereDate('tanggal', $today)->distinct('nama_cs')->count('nama_cs');
+        $today_jumlah_transaksi = DB::table('laporans')->whereDate('tanggal', $today)->whereNotNull('no_hp')->whereNotNull('jml_perolehan')->count();
+        $today_avg_donasi = $today_jumlah_donatur > 0 ? round($today_total_donasi / $today_jumlah_donatur) : 0;
         
-        if ($topCS->isNotEmpty()) {
-            $context .= "TOP 3 CS HARI INI:\n";
-            foreach ($topCS as $index => $cs) {
-                $context .= ($index + 1) . ". " . $cs->nama_cs . " - Rp " . number_format($cs->total_perolehan, 0, ',', '.') . " (" . $cs->jumlah_donatur . " donatur)\n";
-            }
+        $today_topCS = DB::table('laporans')->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'), DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'))
+            ->whereDate('tanggal', $today)->groupBy('nama_cs')->orderByDesc('total_perolehan')->limit(3)->get();
+        
+        // Tim
+        $today_cabang_total = DB::table('laporans')->whereDate('tanggal', $today)->where('tim', 'CABANG')->sum('jml_perolehan');
+        $today_pusat_total = DB::table('laporans')->whereDate('tanggal', $today)->where('tim', 'PUSAT')->sum('jml_perolehan');
+        
+        // Program Utama
+        $today_sedekah_subuh = DB::table('laporans')->whereDate('tanggal', $today)->where('program_utama', 'Sedekah Subuh')->sum('jml_perolehan');
+        $today_sedekah_jumat = DB::table('laporans')->whereDate('tanggal', $today)->where('program_utama', 'Sedekah Jumat')->sum('jml_perolehan');
+        $today_infaq_makan = DB::table('laporans')->whereDate('tanggal', $today)->where('program_utama', 'Infaq Makan Santri & Pejuang')->sum('jml_perolehan');
+        
+        // Hasil Dari (Kategori)
+        $today_cross_selling = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Cross Selling')->sum('jml_perolehan');
+        $today_infaq_total = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Infaq')->sum('jml_perolehan');
+        $today_wakaf_total = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Wakaf')->sum('jml_perolehan');
+        $today_produk_total = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Produk')->sum('jml_perolehan');
+        $today_zakat_total = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Zakat')->sum('jml_perolehan');
+        $today_platform_total = DB::table('laporans')->whereDate('tanggal', $today)->where('hasil_dari', 'Platform')->sum('jml_perolehan');
+        
+        // Top Items
+        $today_top_cross_selling = DB::table('laporans')->select('prg_cross_selling', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', $today)->where('hasil_dari', 'Cross Selling')->whereNotNull('prg_cross_selling')
+            ->groupBy('prg_cross_selling')->orderByDesc('total')->limit(3)->get();
+        
+        $today_top_produk = DB::table('laporans')->select('nama_produk', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', $today)->where('hasil_dari', 'Produk')->whereNotNull('nama_produk')
+            ->groupBy('nama_produk')->orderByDesc('total')->limit(3)->get();
+        
+        $today_top_zakat = DB::table('laporans')->select('zakat', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', $today)->where('hasil_dari', 'Zakat')->whereNotNull('zakat')
+            ->groupBy('zakat')->orderByDesc('total')->limit(3)->get();
+        
+        // Jumat
+        $today_friday_total = DB::table('laporans')->whereDate('tanggal', $today)->whereRaw('WEEKDAY(tanggal) = 4')->sum('jml_perolehan');
+        $today_friday_donatur = DB::table('laporans')->whereDate('tanggal', $today)->whereRaw('WEEKDAY(tanggal) = 4')->count(DB::raw('DISTINCT no_hp'));
+
+        // === WEEK DATA ===
+        $week_total_donasi = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->sum('jml_perolehan');
+        $week_jumlah_donatur = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->count(DB::raw('DISTINCT no_hp'));
+        $week_jumlah_csAktif = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->distinct('nama_cs')->count('nama_cs');
+        $week_jumlah_transaksi = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->whereNotNull('no_hp')->whereNotNull('jml_perolehan')->count();
+        $week_avg_donasi = $week_jumlah_donatur > 0 ? round($week_total_donasi / $week_jumlah_donatur) : 0;
+        
+        $week_topCS = DB::table('laporans')->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'), DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'))
+            ->whereDate('tanggal', '>=', $thisWeekStart)->groupBy('nama_cs')->orderByDesc('total_perolehan')->limit(3)->get();
+        
+        // Tim
+        $week_cabang_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('tim', 'CABANG')->sum('jml_perolehan');
+        $week_pusat_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('tim', 'PUSAT')->sum('jml_perolehan');
+        
+        // Program Utama
+        $week_sedekah_subuh = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('program_utama', 'Sedekah Subuh')->sum('jml_perolehan');
+        $week_sedekah_jumat = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('program_utama', 'Sedekah Jumat')->sum('jml_perolehan');
+        $week_infaq_makan = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('program_utama', 'Infaq Makan Santri & Pejuang')->sum('jml_perolehan');
+        
+        // Hasil Dari
+        $week_cross_selling = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Cross Selling')->sum('jml_perolehan');
+        $week_infaq_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Infaq')->sum('jml_perolehan');
+        $week_wakaf_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Wakaf')->sum('jml_perolehan');
+        $week_produk_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Produk')->sum('jml_perolehan');
+        $week_zakat_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Zakat')->sum('jml_perolehan');
+        $week_platform_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Platform')->sum('jml_perolehan');
+        
+        // Top Items
+        $week_top_cross_selling = DB::table('laporans')->select('prg_cross_selling', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Cross Selling')->whereNotNull('prg_cross_selling')
+            ->groupBy('prg_cross_selling')->orderByDesc('total')->limit(3)->get();
+        
+        $week_top_produk = DB::table('laporans')->select('nama_produk', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Produk')->whereNotNull('nama_produk')
+            ->groupBy('nama_produk')->orderByDesc('total')->limit(3)->get();
+        
+        $week_top_zakat = DB::table('laporans')->select('zakat', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisWeekStart)->where('hasil_dari', 'Zakat')->whereNotNull('zakat')
+            ->groupBy('zakat')->orderByDesc('total')->limit(3)->get();
+        
+        // Jumat
+        $week_friday_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->whereRaw('WEEKDAY(tanggal) = 4')->sum('jml_perolehan');
+        $week_friday_donatur = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->whereRaw('WEEKDAY(tanggal) = 4')->count(DB::raw('DISTINCT no_hp'));
+
+        // === MONTH DATA ===
+        $month_total_donasi = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->sum('jml_perolehan');
+        $month_jumlah_donatur = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->count(DB::raw('DISTINCT no_hp'));
+        $month_jumlah_csAktif = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->distinct('nama_cs')->count('nama_cs');
+        $month_jumlah_transaksi = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->whereNotNull('no_hp')->whereNotNull('jml_perolehan')->count();
+        $month_avg_donasi = $month_jumlah_donatur > 0 ? round($month_total_donasi / $month_jumlah_donatur) : 0;
+        
+        $month_topCS = DB::table('laporans')->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'), DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'))
+            ->whereDate('tanggal', '>=', $thisMonthStart)->groupBy('nama_cs')->orderByDesc('total_perolehan')->limit(3)->get();
+        
+        // Tim
+        $month_cabang_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('tim', 'CABANG')->sum('jml_perolehan');
+        $month_pusat_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('tim', 'PUSAT')->sum('jml_perolehan');
+        
+        // Program Utama
+        $month_sedekah_subuh = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('program_utama', 'Sedekah Subuh')->sum('jml_perolehan');
+        $month_sedekah_jumat = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('program_utama', 'Sedekah Jumat')->sum('jml_perolehan');
+        $month_infaq_makan = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('program_utama', 'Infaq Makan Santri & Pejuang')->sum('jml_perolehan');
+        
+        // Hasil Dari
+        $month_cross_selling = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Cross Selling')->sum('jml_perolehan');
+        $month_infaq_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Infaq')->sum('jml_perolehan');
+        $month_wakaf_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Wakaf')->sum('jml_perolehan');
+        $month_produk_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Produk')->sum('jml_perolehan');
+        $month_zakat_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Zakat')->sum('jml_perolehan');
+        $month_platform_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Platform')->sum('jml_perolehan');
+        
+        // Top Items
+        $month_top_cross_selling = DB::table('laporans')->select('prg_cross_selling', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Cross Selling')->whereNotNull('prg_cross_selling')
+            ->groupBy('prg_cross_selling')->orderByDesc('total')->limit(3)->get();
+        
+        $month_top_produk = DB::table('laporans')->select('nama_produk', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Produk')->whereNotNull('nama_produk')
+            ->groupBy('nama_produk')->orderByDesc('total')->limit(3)->get();
+        
+        $month_top_zakat = DB::table('laporans')->select('zakat', DB::raw('SUM(jml_perolehan) as total'))
+            ->whereDate('tanggal', '>=', $thisMonthStart)->where('hasil_dari', 'Zakat')->whereNotNull('zakat')
+            ->groupBy('zakat')->orderByDesc('total')->limit(3)->get();
+        
+        // Jumat
+        $month_friday_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->whereRaw('WEEKDAY(tanggal) = 4')->sum('jml_perolehan');
+        $month_friday_donatur = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->whereRaw('WEEKDAY(tanggal) = 4')->count(DB::raw('DISTINCT no_hp'));
+
+        // === Aggregated data ready - SUPER POWERFUL! ===
+        \Log::info('Chatbot SUPER aggregated data:', [
+            'today' => ['total' => $today_total_donasi, 'donatur' => $today_jumlah_donatur, 'cs_aktif' => $today_jumlah_csAktif],
+            'week' => ['total' => $week_total_donasi, 'donatur' => $week_jumlah_donatur, 'cs_aktif' => $week_jumlah_csAktif],
+            'month' => ['total' => $month_total_donasi, 'donatur' => $month_jumlah_donatur, 'cs_aktif' => $month_jumlah_csAktif]
+        ]);
+
+        // === STEP 2: Prepare SUPER POWERFUL context for Gemini ===
+        $context = "Kamu adalah AI Assistant untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
+        
+        $context .= "KARAKTER KAMU:\n";
+        $context .= "- Seperti teman yang ngerti data, ngobrol santai tapi informatif\n";
+        $context .= "- Bahasa santun pesantren: Alhamdulillah, Barakallah, MasyaAllah (natural aja, jangan maksa)\n";
+        $context .= "- Ceritakan seperti berbagi kabar ke teman, bukan laporan atau list\n";
+        $context .= "- Gabung data jadi satu cerita yang mengalir, fokus ke insight menarik\n";
+        $context .= "- Bulatkan angka biar natural (4.262.000 → 4,2 juta / 4 jutaan)\n";
+        $context .= "- Emoji minimal banget (paling 1 kalau perlu)\n";
+        $context .= "- Variasi tinggi - tiap jawaban harus beda struktur ceritanya\n\n";
+        
+        $context .= "ATURAN PENTING:\n";
+        $context .= "- JANGAN ulang sapaan! User sudah salam → langsung jawab inti\n";
+        $context .= "- Sapaan (hi/halo) → balas hangat + tanya singkat\n";
+        $context .= "- Pertanyaan spesifik → jawab langsung, data dikemas dalam cerita\n";
+        $context .= "- Insight → ceritakan 2-3 hal paling menarik, gabung jadi flow utuh\n";
+        $context .= "- Timeframe: sebutkan natural 'hari ini/minggu ini/bulan ini', JANGAN pakai kata teknis TODAY/WEEK/MONTH\n";
+        $context .= "- Angka: bulatkan jadi lebih enak dibaca (4.262.000 → Rp 4,2 juta / sekitar 4 jutaan)\n\n";
+        
+        $context .= "CARA MENYAMPAIKAN DATA (PENTING!):\n";
+        $context .= "✅ Pakai **bold** untuk highlight angka penting atau nama (contoh: **Rp 5.000.000**, **Ahmad**)\n";
+        $context .= "✅ Pakai bullet points (-) untuk list kalau perlu, tapi jangan berlebihan\n";
+        $context .= "✅ Ceritakan dengan kalimat mengalir seperti berbagi kabar, natural tapi informatif\n";
+        $context .= "✅ Gabungkan data dalam cerita yang enak dibaca, gunakan formatting untuk clarity\n";
+        $context .= "✅ Sebutkan hal menarik dengan bahasa natural, bukan dump semua angka\n";
+        $context .= "❌ JANGAN: Terlalu banyak formatting sampai berantakan atau kaku seperti laporan resmi\n";
+        $context .= "❌ JANGAN: List panjang tanpa cerita (boring!)\n\n";
+        
+        // DATA HARI INI
+        $context .= "=== DATA HARI INI (" . $today->format('d M Y') . ") ===\n";
+        $context .= "Total: Rp " . number_format($today_total_donasi, 0, ',', '.') . " | Donatur: {$today_jumlah_donatur} | CS Aktif: {$today_jumlah_csAktif}\n";
+        if ($today_topCS->isNotEmpty()) {
+            $context .= "Top CS: " . $today_topCS->pluck('nama_cs')->take(3)->implode(', ') . "\n";
+        }
+        $context .= "Tim CABANG: Rp " . number_format($today_cabang_total, 0, ',', '.') . " | PUSAT: Rp " . number_format($today_pusat_total, 0, ',', '.') . "\n";
+        $context .= "Program - Sedekah Subuh: Rp " . number_format($today_sedekah_subuh, 0, ',', '.') . " | Sedekah Jumat: Rp " . number_format($today_sedekah_jumat, 0, ',', '.') . " | Infaq Makan: Rp " . number_format($today_infaq_makan, 0, ',', '.') . "\n";
+        $context .= "Kategori - Infaq: Rp " . number_format($today_infaq_total, 0, ',', '.') . " | Wakaf: Rp " . number_format($today_wakaf_total, 0, ',', '.') . " | Produk: Rp " . number_format($today_produk_total, 0, ',', '.') . " | Zakat: Rp " . number_format($today_zakat_total, 0, ',', '.') . " | Cross Selling: Rp " . number_format($today_cross_selling, 0, ',', '.') . "\n";
+        if ($today_top_produk->isNotEmpty()) {
+            $context .= "Top Produk: " . $today_top_produk->pluck('nama_produk')->take(3)->implode(', ') . "\n";
+        }
+        
+        // DATA MINGGU INI
+        $context .= "\n=== DATA MINGGU INI (sejak " . $thisWeekStart->format('d M') . ") ===\n";
+        $context .= "Total: Rp " . number_format($week_total_donasi, 0, ',', '.') . " | Donatur: {$week_jumlah_donatur} | CS Aktif: {$week_jumlah_csAktif}\n";
+        if ($week_topCS->isNotEmpty()) {
+            $context .= "Top CS: " . $week_topCS->pluck('nama_cs')->take(3)->implode(', ') . "\n";
+        }
+        $context .= "Tim CABANG: Rp " . number_format($week_cabang_total, 0, ',', '.') . " | PUSAT: Rp " . number_format($week_pusat_total, 0, ',', '.') . "\n";
+        $context .= "Program - Sedekah Subuh: Rp " . number_format($week_sedekah_subuh, 0, ',', '.') . " | Sedekah Jumat: Rp " . number_format($week_sedekah_jumat, 0, ',', '.') . " | Infaq Makan: Rp " . number_format($week_infaq_makan, 0, ',', '.') . "\n";
+        $context .= "Kategori - Infaq: Rp " . number_format($week_infaq_total, 0, ',', '.') . " | Wakaf: Rp " . number_format($week_wakaf_total, 0, ',', '.') . " | Produk: Rp " . number_format($week_produk_total, 0, ',', '.') . " | Zakat: Rp " . number_format($week_zakat_total, 0, ',', '.') . " | Cross Selling: Rp " . number_format($week_cross_selling, 0, ',', '.') . "\n";
+        if ($week_top_produk->isNotEmpty()) {
+            $context .= "Top Produk: " . $week_top_produk->pluck('nama_produk')->take(3)->implode(', ') . "\n";
+        }
+        if ($week_top_cross_selling->isNotEmpty()) {
+            $context .= "Top Cross Selling: " . $week_top_cross_selling->pluck('prg_cross_selling')->take(3)->implode(', ') . "\n";
+        }
+        $context .= "Jumat: Rp " . number_format($week_friday_total, 0, ',', '.') . " ({$week_friday_donatur} donatur)\n";
+        
+        // DATA BULAN INI
+        $context .= "\n=== DATA BULAN INI (sejak " . $thisMonthStart->format('d M') . ") ===\n";
+        $context .= "Total: Rp " . number_format($month_total_donasi, 0, ',', '.') . " | Donatur: {$month_jumlah_donatur} | CS Aktif: {$month_jumlah_csAktif}\n";
+        if ($month_topCS->isNotEmpty()) {
+            $context .= "Top CS: " . $month_topCS->pluck('nama_cs')->take(3)->implode(', ') . "\n";
+        }
+        $context .= "Tim CABANG: Rp " . number_format($month_cabang_total, 0, ',', '.') . " | PUSAT: Rp " . number_format($month_pusat_total, 0, ',', '.') . "\n";
+        $context .= "Program - Sedekah Subuh: Rp " . number_format($month_sedekah_subuh, 0, ',', '.') . " | Sedekah Jumat: Rp " . number_format($month_sedekah_jumat, 0, ',', '.') . " | Infaq Makan: Rp " . number_format($month_infaq_makan, 0, ',', '.') . "\n";
+        $context .= "Kategori - Infaq: Rp " . number_format($month_infaq_total, 0, ',', '.') . " | Wakaf: Rp " . number_format($month_wakaf_total, 0, ',', '.') . " | Produk: Rp " . number_format($month_produk_total, 0, ',', '.') . " | Zakat: Rp " . number_format($month_zakat_total, 0, ',', '.') . " | Cross Selling: Rp " . number_format($month_cross_selling, 0, ',', '.') . "\n";
+        if ($month_top_produk->isNotEmpty()) {
+            $context .= "Top Produk: " . $month_top_produk->pluck('nama_produk')->take(3)->implode(', ') . "\n";
         }
 
-        $context .= "\nTUGASMU:\n";
-        $context .= "- Jawab pertanyaan user dengan ramah, profesional, dan natural\n";
-        $context .= "- Gunakan data real-time di atas untuk memberikan insight\n";
-        $context .= "- Berikan analisis singkat jika diminta\n";
-        $context .= "- Gunakan emoji yang sesuai untuk membuat percakapan lebih hidup\n";
-        $context .= "- Jika user bertanya di luar data yang tersedia, jelaskan dengan sopan bahwa kamu hanya bisa membantu dengan data donasi\n";
-        $context .= "- Format angka dengan Rupiah (Rp) dan gunakan pemisah ribuan\n";
-        $context .= "- Jawaban maksimal 3-4 paragraf, jangan terlalu panjang\n\n";
+        $context .= "\nCONTOH JAWABAN NATURAL DENGAN MARKDOWN:\n";
+        $context .= "User: 'ada insight apa minggu ini?'\n";
+        $context .= "❌ SALAH (listing): 'Halo! Alhamdulillah, minggu ini lumayan menggembirakan. Ada beberapa hal yang menarik nih:\n\nTotal donasi WEEK ini mencapai Rp 4.262.000 dari 35 donatur. Barakallah!\nInfaq masih jadi pilihan utama para donatur dengan total Rp 3.477.000.\nTiga CS terbaik minggu ini adalah Hilma, Rani, dan Lita.'\n";
+        $context .= "❌ SALAH (pakai kata teknis): 'Total donasi WEEK ini...' atau 'Data TODAY menunjukkan...'\n";
+        $context .= "✅ BENAR (flow natural): 'Alhamdulillah minggu ini cukup ramai, terkumpul sekitar **Rp 4,2 juta** dari 35 donatur. Yang menarik, **Infaq** masih jadi primadona dengan angka Rp 3,4 jutaan, terus Wakaf juga lumayan bagus sekitar Rp 465 ribu. Untuk CS, **Hilma** (Panongan), **Rani** (Tasikmalaya), sama **Lita** (Cianjur Selatan) yang paling aktif. Barakallah untuk semua tim!'\n\n";
+        
+        $context .= "User: 'Assalamualaikum, gimana performa hari ini?'\n";
+        $context .= "❌ SALAH (ulang salam): 'Waalaikumsalam warahmatullahi wabarakatuh. Alhamdulillah...'\n";
+        $context .= "✅ BENAR (langsung jawab): 'Hari ini masih sepi, belum ada transaksi yang masuk. Semoga besok lebih ramai!'\n\n";
+        
+        $context .= "User: 'siapa CS terbaik?'\n";
+        $context .= "❌ SALAH (list kaku): 'Top 3 CS: 1. A 2. B 3. C' atau 'Tiga CS terbaik adalah A, B, dan C'\n";
+        $context .= "✅ BENAR (natural): 'Minggu ini **Hilma** (Panongan), **Rani** (Tasikmalaya), sama **Lita** (Cianjur Selatan) yang paling rajin. MasyaAllah semangat mereka!'\n\n";
+        
+        $context .= "User: 'hi'\n";
+        $context .= "❌ SALAH (langsung kasih data): 'Halo! Total donasi hari ini Rp X...'\n";
+        $context .= "✅ BENAR (sapaan hangat): 'Halo! Ada yang bisa saya bantu? 😊'\n\n";
 
-        // Call Gemini API
+        $context .= "INGAT - CARA MENYAMPAIKAN:\n";
+        $context .= "- Gabung data jadi SATU CERITA yang mengalir, bukan list terpisah-pisah\n";
+        $context .= "- Bulatkan angka biar enak dibaca (4.262.000 → Rp 4,2 juta)\n";
+        $context .= "- **Bold** untuk angka & nama penting aja\n";
+        $context .= "- Fokus 2-3 insight menarik, ceritakan dengan natural\n";
+        $context .= "- JANGAN: ulang sapaan, kata teknis (WEEK/TODAY), struktur listing (poin 1, 2, 3)\n";
+        $context .= "- LAKUKAN: variasi tinggi, tiap jawaban beda gayanya, mengalir seperti ngobrol\n\n";
+
+        // === STEP 3: Try Gemini API first ===
         try {
             $apiKey = env('GEMINI_API_KEY');
             
+            \Log::info('Calling Gemini API...', ['user_message' => $userMessage]);
+            
             $response = Http::timeout(30)->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={$apiKey}",
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={$apiKey}",
                 [
                     'contents' => [
                         [
@@ -101,9 +282,29 @@ class ChatbotController extends Controller
                         'topK' => 40,
                         'topP' => 0.95,
                         'maxOutputTokens' => 500,
+                    ],
+                    'safetySettings' => [
+                        [
+                            'category' => 'HARM_CATEGORY_HARASSMENT',
+                            'threshold' => 'BLOCK_NONE'
+                        ],
+                        [
+                            'category' => 'HARM_CATEGORY_HATE_SPEECH',
+                            'threshold' => 'BLOCK_NONE'
+                        ],
+                        [
+                            'category' => 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+                            'threshold' => 'BLOCK_NONE'
+                        ],
+                        [
+                            'category' => 'HARM_CATEGORY_DANGEROUS_CONTENT',
+                            'threshold' => 'BLOCK_NONE'
+                        ]
                     ]
                 ]
             );
+
+            \Log::info('Gemini API response status:', ['status' => $response->status()]);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -111,32 +312,255 @@ class ChatbotController extends Controller
                 if (isset($data['candidates'][0]['content']['parts'][0]['text'])) {
                     $aiResponse = $data['candidates'][0]['content']['parts'][0]['text'];
                     
+                    \Log::info('Gemini API success');
+                    
                     return response()->json([
                         'success' => true,
                         'response' => $aiResponse,
+                        'source' => 'gemini',
                         'data' => [
-                            'total_donasi' => $total_donasi,
-                            'jumlah_donatur' => $jumlah_donatur,
-                            'jumlah_csAktif' => $jumlah_csAktif,
-                            'jumlah_donasi' => $jumlah_donasi
+                            'today' => [
+                                'total_donasi' => $today_total_donasi,
+                                'jumlah_donatur' => $today_jumlah_donatur,
+                                'cs_aktif' => $today_jumlah_csAktif,
+                                'transaksi' => $today_jumlah_transaksi,
+                                'avg_donasi' => $today_avg_donasi,
+                                'top_cs' => $today_topCS,
+                                'tim' => [
+                                    'cabang' => $today_cabang_total,
+                                    'pusat' => $today_pusat_total
+                                ],
+                                'program' => [
+                                    'sedekah_subuh' => $today_sedekah_subuh,
+                                    'sedekah_jumat' => $today_sedekah_jumat,
+                                    'infaq_makan' => $today_infaq_makan
+                                ],
+                                'kategori' => [
+                                    'cross_selling' => $today_cross_selling,
+                                    'infaq' => $today_infaq_total,
+                                    'wakaf' => $today_wakaf_total,
+                                    'produk' => $today_produk_total,
+                                    'zakat' => $today_zakat_total,
+                                    'platform' => $today_platform_total
+                                ],
+                                'top_items' => [
+                                    'cross_selling' => $today_top_cross_selling,
+                                    'produk' => $today_top_produk,
+                                    'zakat' => $today_top_zakat
+                                ],
+                                'friday' => [
+                                    'total' => $today_friday_total,
+                                    'donatur' => $today_friday_donatur
+                                ]
+                            ],
+                            'week' => [
+                                'total_donasi' => $week_total_donasi,
+                                'jumlah_donatur' => $week_jumlah_donatur,
+                                'cs_aktif' => $week_jumlah_csAktif,
+                                'transaksi' => $week_jumlah_transaksi,
+                                'avg_donasi' => $week_avg_donasi,
+                                'top_cs' => $week_topCS,
+                                'tim' => [
+                                    'cabang' => $week_cabang_total,
+                                    'pusat' => $week_pusat_total
+                                ],
+                                'program' => [
+                                    'sedekah_subuh' => $week_sedekah_subuh,
+                                    'sedekah_jumat' => $week_sedekah_jumat,
+                                    'infaq_makan' => $week_infaq_makan
+                                ],
+                                'kategori' => [
+                                    'cross_selling' => $week_cross_selling,
+                                    'infaq' => $week_infaq_total,
+                                    'wakaf' => $week_wakaf_total,
+                                    'produk' => $week_produk_total,
+                                    'zakat' => $week_zakat_total,
+                                    'platform' => $week_platform_total
+                                ],
+                                'top_items' => [
+                                    'cross_selling' => $week_top_cross_selling,
+                                    'produk' => $week_top_produk,
+                                    'zakat' => $week_top_zakat
+                                ],
+                                'friday' => [
+                                    'total' => $week_friday_total,
+                                    'donatur' => $week_friday_donatur
+                                ]
+                            ],
+                            'month' => [
+                                'total_donasi' => $month_total_donasi,
+                                'jumlah_donatur' => $month_jumlah_donatur,
+                                'cs_aktif' => $month_jumlah_csAktif,
+                                'transaksi' => $month_jumlah_transaksi,
+                                'avg_donasi' => $month_avg_donasi,
+                                'top_cs' => $month_topCS,
+                                'tim' => [
+                                    'cabang' => $month_cabang_total,
+                                    'pusat' => $month_pusat_total
+                                ],
+                                'program' => [
+                                    'sedekah_subuh' => $month_sedekah_subuh,
+                                    'sedekah_jumat' => $month_sedekah_jumat,
+                                    'infaq_makan' => $month_infaq_makan
+                                ],
+                                'kategori' => [
+                                    'cross_selling' => $month_cross_selling,
+                                    'infaq' => $month_infaq_total,
+                                    'wakaf' => $month_wakaf_total,
+                                    'produk' => $month_produk_total,
+                                    'zakat' => $month_zakat_total,
+                                    'platform' => $month_platform_total
+                                ],
+                                'top_items' => [
+                                    'cross_selling' => $month_top_cross_selling,
+                                    'produk' => $month_top_produk,
+                                    'zakat' => $month_top_zakat
+                                ],
+                                'friday' => [
+                                    'total' => $month_friday_total,
+                                    'donatur' => $month_friday_donatur
+                                ]
+                            ]
                         ]
                     ]);
                 }
             }
 
-            // Fallback response if API fails
-            return response()->json([
-                'success' => false,
-                'response' => 'Maaf, saya sedang mengalami gangguan koneksi. Silakan coba lagi dalam beberapa saat. 🙏',
-                'error' => 'API response invalid'
-            ], 500);
+            // === STEP 4: Fallback to rule-based if API fails ===
+            $responseData = $response->json();
+            $statusCode = $response->status();
+            
+            \Log::warning('Gemini API failed, using fallback', [
+                'status' => $statusCode,
+                'error' => $responseData['error']['message'] ?? 'Unknown error'
+            ]);
+            
+            return $this->getFallbackResponse($userMessage, $today_total_donasi, $today_jumlah_donatur, $today_jumlah_csAktif, $today_jumlah_transaksi, $today_avg_donasi, $today_topCS);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'response' => 'Maaf, terjadi kesalahan sistem. Tim teknis kami sedang memperbaikinya. 🔧',
-                'error' => $e->getMessage()
-            ], 500);
+            \Log::error('Gemini API exception:', [
+                'message' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => basename($e->getFile())
+            ]);
+            
+            // Fallback to rule-based on exception
+            return $this->getFallbackResponse($userMessage, $today_total_donasi, $today_jumlah_donatur, $today_jumlah_csAktif, $today_jumlah_transaksi, $today_avg_donasi, $today_topCS);
         }
+    }
+
+    private function getFallbackResponse($message, $total_donasi, $jumlah_donatur, $jumlah_csAktif, $jumlah_donasi, $avg_donasi, $topCS)
+    {
+        $msg = strtolower($message);
+        $response = '';
+
+        \Log::info('Using fallback response', ['message_keyword' => substr($msg, 0, 50)]);
+
+        // Total donasi
+        if (str_contains($msg, 'donasi') && (str_contains($msg, 'total') || str_contains($msg, 'hari ini') || str_contains($msg, 'berapa'))) {
+            $response = "Total donasi hari ini adalah **Rp " . number_format($total_donasi, 0, ',', '.') . "**. 📊\n\n";
+            $response .= "**Detail:**\n";
+            $response .= "• Jumlah donatur: {$jumlah_donatur} orang\n";
+            $response .= "• Total transaksi: {$jumlah_donasi} donasi\n";
+            $response .= "• Rata-rata per donatur: Rp " . number_format($avg_donasi, 0, ',', '.') . "\n\n";
+            $response .= "Alhamdulillah, terima kasih atas dukungan para donatur! 🙏";
+        }
+        // CS Aktif
+        elseif (str_contains($msg, 'cs') || str_contains($msg, 'customer service')) {
+            $response = "Saat ini ada **{$jumlah_csAktif} Customer Service aktif** yang bertugas. 👥\n\n";
+            
+            if ($topCS && $topCS->isNotEmpty()) {
+                $response .= "**Top 3 CS Hari Ini:**\n";
+                foreach ($topCS as $index => $cs) {
+                    $medal = ['🥇', '🥈', '🥉'][$index] ?? '🏅';
+                    $response .= "{$medal} {$cs->nama_cs} - Rp " . number_format($cs->total_perolehan, 0, ',', '.') . " ({$cs->jumlah_donatur} donatur)\n";
+                }
+            }
+            $response .= "\nSemangat untuk tim CS kita! 💪";
+        }
+        // Performa/Statistik/Trend
+        elseif (str_contains($msg, 'performa') || str_contains($msg, 'statistik') || str_contains($msg, 'trend') || str_contains($msg, 'analisis')) {
+            $response = "📈 **Ringkasan Performa Hari Ini:**\n\n";
+            $response .= "💰 Total Donasi: Rp " . number_format($total_donasi, 0, ',', '.') . "\n";
+            $response .= "👥 Jumlah Donatur: {$jumlah_donatur} orang\n";
+            $response .= "🎯 CS Aktif: {$jumlah_csAktif} tim\n";
+            $response .= "📦 Total Transaksi: {$jumlah_donasi} donasi\n";
+            $response .= "📊 Rata-rata/Donatur: Rp " . number_format($avg_donasi, 0, ',', '.') . "\n\n";
+            
+            // Only fetch if needed
+            if (!$topCS) {
+                $topCS = DB::table('laporans')
+                    ->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'))
+                    ->whereDate('tanggal', Carbon::today())
+                    ->groupBy('nama_cs')
+                    ->orderByDesc('total_perolehan')
+                    ->limit(1)
+                    ->first();
+            }
+            
+            if ($topCS && (is_object($topCS) ? $topCS->nama_cs : $topCS->first()->nama_cs ?? null)) {
+                $top1 = is_object($topCS) && !$topCS instanceof \Illuminate\Support\Collection ? $topCS : $topCS->first();
+                $response .= "**Performer Terbaik:**\n";
+                $response .= "🏆 {$top1->nama_cs} dengan Rp " . number_format($top1->total_perolehan, 0, ',', '.') . "\n\n";
+            }
+            $response .= "Keep up the great work! 🚀";
+        }
+        // Top CS
+        elseif (str_contains($msg, 'top') || str_contains($msg, 'terbaik') || str_contains($msg, 'tertinggi')) {
+            if ($topCS && $topCS->isNotEmpty()) {
+                $response = "🏆 **Top 3 CS Hari Ini:**\n\n";
+                foreach ($topCS as $index => $cs) {
+                    $medal = ['🥇', '🥈', '🥉'][$index] ?? '🏅';
+                    $response .= "{$medal} **{$cs->nama_cs}**\n";
+                    $response .= "   • Perolehan: Rp " . number_format($cs->total_perolehan, 0, ',', '.') . "\n";
+                    $response .= "   • Donatur: {$cs->jumlah_donatur} orang\n\n";
+                }
+                $response .= "Luar biasa! 👏";
+            } else {
+                $response = "Belum ada data CS hari ini. Semangat memulai hari! 💪";
+            }
+        }
+        // Bantuan
+        elseif (str_contains($msg, 'bantuan') || str_contains($msg, 'help') || str_contains($msg, 'bisa apa')) {
+            $response = "Halo! Saya AI Assistant AB Barat. 🤖\n\n";
+            $response .= "**Saya bisa membantu Anda dengan:**\n";
+            $response .= "✅ Informasi total donasi hari ini\n";
+            $response .= "✅ Jumlah CS aktif dan performanya\n";
+            $response .= "✅ Statistik & analisis performa\n";
+            $response .= "✅ Top CS hari ini\n";
+            $response .= "✅ Data donatur\n\n";
+            $response .= "Silakan tanya apa saja! 😊";
+        }
+        // Greeting
+        elseif (str_contains($msg, 'halo') || str_contains($msg, 'hi') || str_contains($msg, 'hai') || str_contains($msg, 'hello') || str_contains($msg, 'assalamualaikum')) {
+            $response = "Halo! 👋 Senang bisa membantu Anda hari ini.\n\n";
+            $response .= "Ada yang ingin Anda ketahui tentang performa donasi hari ini? 😊";
+        }
+        // Thank you
+        elseif (str_contains($msg, 'terima kasih') || str_contains($msg, 'thanks') || str_contains($msg, 'makasih')) {
+            $response = "Sama-sama! 😊\n\nJangan ragu untuk bertanya kapan saja. Saya selalu siap membantu! 🙏";
+        }
+        // Default response
+        else {
+            $response = "Maaf, saya belum mengerti pertanyaan Anda. 🤔\n\n";
+            $response .= "**Coba tanyakan tentang:**\n";
+            $response .= "• Total donasi hari ini\n";
+            $response .= "• Jumlah CS aktif\n";
+            $response .= "• Performa dan statistik\n";
+            $response .= "• Top CS hari ini\n\n";
+            $response .= "Atau ketik \"bantuan\" untuk info lebih lanjut.";
+        }
+
+        return response()->json([
+            'success' => true,
+            'response' => $response,
+            'source' => 'fallback',
+            'data' => [
+                'total_donasi' => $total_donasi,
+                'jumlah_donatur' => $jumlah_donatur,
+                'jumlah_csAktif' => $jumlah_csAktif,
+                'jumlah_donasi' => $jumlah_donasi
+            ]
+        ]);
     }
 }

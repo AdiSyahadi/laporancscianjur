@@ -6,6 +6,8 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>AI Assistant - AB Barat</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <!-- Marked.js for markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -158,6 +160,38 @@
       font-size: 14px;
       line-height: 1.5;
       word-wrap: break-word;
+    }
+
+    /* Markdown Styling */
+    .message-text strong {
+      font-weight: 600;
+      color: inherit;
+    }
+
+    .message.user .message-text strong {
+      font-weight: 700;
+    }
+
+    .message-text ul,
+    .message-text ol {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+
+    .message-text li {
+      margin: 4px 0;
+    }
+
+    .message-text p {
+      margin: 6px 0;
+    }
+
+    .message-text p:first-child {
+      margin-top: 0;
+    }
+
+    .message-text p:last-child {
+      margin-bottom: 0;
     }
 
     .message-time {
@@ -550,7 +584,7 @@
           <i class="bi bi-${isUser ? 'person-fill' : 'robot'}"></i>
         </div>
         <div class="message-content">
-          <div class="message-text">${text}</div>
+          <div class="message-text">${isUser ? text : marked.parse(text)}</div>
           <div class="message-time">${getCurrentTime()}</div>
         </div>
       `;
@@ -585,16 +619,25 @@
         });
 
         const data = await response.json();
+        
+        // Debug: log response
+        console.log('API Response:', data);
 
         if (data.success && data.response) {
-          // Format response with line breaks
-          return data.response.replace(/\n/g, '<br>');
+          // Return raw response, let marked.js handle formatting
+          return data.response;
         } else {
-          return data.response || 'Maaf, saya sedang mengalami gangguan. Silakan coba lagi. 🙏';
+          // Show error details for debugging
+          console.error('API Error:', data);
+          let errorMsg = data.response || 'Maaf, saya sedang mengalami gangguan. Silakan coba lagi. 🙏';
+          if (data.error) {
+            errorMsg += `<br><br><small style="color:#ef4444;">Debug: ${data.error}</small>`;
+          }
+          return errorMsg;
         }
       } catch (error) {
         console.error('Error calling AI:', error);
-        return 'Maaf, terjadi kesalahan koneksi. Silakan coba lagi dalam beberapa saat. 🔧';
+        return `Maaf, terjadi kesalahan koneksi. Silakan coba lagi dalam beberapa saat. 🔧<br><br><small style="color:#ef4444;">Debug: ${error.message}</small>`;
       }
     }
 
