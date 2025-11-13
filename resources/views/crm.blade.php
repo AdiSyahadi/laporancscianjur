@@ -3,26 +3,150 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#059669"/>
+  <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
+  <link rel="manifest" href="{{ asset('/manifest.json') }}">
   <title>Laporan Perolehan CS</title>
-  <link rel="stylesheet" href="{{ asset('css/crm/style.css') }}" />
+  <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    body { background: #f5f7fa; }
+    .crm-header { 
+      background: white; 
+      padding: 1rem; 
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .crm-header a { 
+      color: #059669; 
+      font-size: 1.5rem; 
+      text-decoration: none;
+    }
+    .crm-form { 
+      background: white; 
+      padding: 1.5rem 1rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .crm-form label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      color: #2d3748;
+      margin: 1rem 0 0.5rem 0;
+      font-size: 0.9rem;
+    }
+    .crm-form label i { color: #059669; }
+    .crm-form input,
+    .crm-form select,
+    .crm-form textarea {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+    }
+    .crm-form input:focus,
+    .crm-form select:focus,
+    .crm-form textarea:focus {
+      outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5,150,105,0.1);
+    }
+    .crm-section {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    .crm-section h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #059669;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .crm-actions {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      gap: 0.75rem;
+    }
+    .btn-submit {
+      flex: 1;
+      background: #059669;
+      color: white;
+      padding: 0.875rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .btn-back {
+      background: white;
+      color: #059669;
+      padding: 0.875rem;
+      border: 1px solid #059669;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .success-alert {
+      background: #d1fae5;
+      color: #065f46;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-left: 4px solid #059669;
+    }
+  </style>
 </head>
 <body>
-  <main class="form-container">
-    <h1>Laporan Perolehan CS</h1>
+  <div class="app-container">
+    <div class="crm-header">
+      <a href="{{ url('/') }}"><i class="bi bi-arrow-left"></i></a>
+      <div>
+        <p class="greeting">FORM LAPORAN</p>
+        <h1 class="location" style="font-size: 1.25rem; margin: 0;">Perolehan Customer Service</h1>
+      </div>
+    </div>
 
     @if (session('success'))
-      <div style="color: green;">{{ session('success') }}</div>
+      <div class="success-alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>{{ session('success') }}</span>
+      </div>
     @endif
 
-    <form method="POST" action="{{ route('laporans.store') }}">
-      @csrf
+    <div class="crm-form">
 
-      <label for="tanggal">Tanggal*</label>
-      <input type="date" name="tanggal" id="tanggal" required value="{{ date('Y-m-d') }}" />
+      <form method="POST" action="{{ route('laporans.store') }}">
+        @csrf
 
+        <label for="tanggal"><i class="bi bi-calendar3"></i> Tanggal*</label>
+        <input type="date" name="tanggal" id="tanggal" required value="{{ date('Y-m-d') }}" />
 
-      <label for="tim">Tim</label>
-      <select name="tim" id="tim" required>
+        <label for="tim"><i class="bi bi-people-fill"></i> Tim*</label>
+        <select name="tim" id="tim" required>
             <option disabled selected>Select an option</option>
             <option value="AB BARAT">AB BARAT</option>
             <option value="WAKAF">WAKAF</option>
@@ -34,7 +158,7 @@
             <option value="PARTNERSHIP">PARTNERSHIP</option>
         </select>
 
-      <label for="nama_cs">Nama CS*</label>
+        <label for="nama_cs"><i class="bi bi-person-badge-fill"></i> Nama CS*</label>
         <select name="nama_cs" id="nama_cs" required class="select2">
             <option disabled selected>Pilih Nama</option>
             @foreach ($nama_cs as $cs)
@@ -46,7 +170,7 @@
 
 
 
-      <label for="perolehan_jam">Perolehan Jam*</label>
+        <label for="perolehan_jam"><i class="bi bi-clock-fill"></i> Perolehan Jam*</label>
         <select name="perolehan_jam" id="perolehan_jam" required class="select2">
             <option disabled selected>Select an option</option>
             <option value="08.00-09.00 WIB">08.00-09.00 WIB</option>
@@ -62,16 +186,16 @@
         </select>
 
 
-      <label for="jml_database">Database yang digunakan</label>
-      <input type="text" name="jml_database" id="jml_database" />
+        <label for="jml_database"><i class="bi bi-database-fill"></i> Database yang digunakan</label>
+        <input type="text" name="jml_database" id="jml_database" />
 
-      <label for="jml_perolehan">Jumlah Perolehan</label>
-      <input type="text" name="jml_perolehan" id="jml_perolehan" />
+        <label for="jml_perolehan"><i class="bi bi-cash-coin"></i> Jumlah Perolehan</label>
+        <input type="text" name="jml_perolehan" id="jml_perolehan" />
 
-      <hr />
-
-      <h2>Pilih Hasil Dari</h2>
-      <label for="hasil_dari">Hasil Dari</label>
+        <div class="crm-section">
+          <h2><i class="bi bi-bar-chart-fill"></i> Pilih Hasil Dari</h2>
+          
+          <label for="hasil_dari"><i class="bi bi-tag-fill"></i> Hasil Dari</label>
         <select name="hasil_dari" id="hasil_dari" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Cross Selling">Cross Selling</option>
@@ -83,16 +207,19 @@
         </select>
 
 
-      <label for="followup_wa">Jenis Waktu</label>
-        <select name="followup_wa" id="followup_wa" class="select2">
+          <label for="followup_wa"><i class="bi bi-alarm-fill"></i> Jenis Waktu</label>
+          <select name="followup_wa" id="followup_wa" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Subuh">Subuh</option>
             <option value="Jumat">Jumat</option>
             <option value="Harian">Harian</option>
         </select>
-      <hr/>
-      <h2>Hasil Dari</h2>
-      <label for="prg_cross_selling">Cross Selling</label>
+        </div>
+
+        <div class="crm-section">
+          <h2><i class="bi bi-diagram-3-fill"></i> Hasil Dari</h2>
+          
+          <label for="prg_cross_selling"><i class="bi bi-arrow-left-right"></i> Cross Selling</label>
         <select name="prg_cross_selling" id="prg_cross_selling" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Produk">Produk</option>
@@ -110,8 +237,8 @@
             <option value="Dana Sosial">Dana Sosial</option>
         </select>
 
-      <label for="zakat">Zakat</label>
-        <select name="zakat" id="zakat" class="select2">
+          <label for="zakat"><i class="bi bi-star-fill"></i> Zakat</label>
+          <select name="zakat" id="zakat" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Zakat Maal">Zakat Maal</option>
             <option value="Zakat Fitrah">Zakat Fitrah</option>
@@ -120,16 +247,16 @@
             <option value="Dana Subhat">Dana Subhat</option>
         </select>
 
-      <label for="program">Wakaf</label>
-        <select name="program" id="program" class="select2">
+          <label for="program"><i class="bi bi-building"></i> Wakaf</label>
+          <select name="program" id="program" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Wakaf pembangunan">Wakaf pembangunan</option>
             <option value="Pembebasan lahan">Pembebasan lahan</option>
             <option value="Pengadaaan fasilitas">Pengadaaan fasilitas</option>
         </select>
 
-      <label for="nama_produk">Nama Produk</label>
-        <select name="nama_produk" id="nama_produk" class="select2">
+          <label for="nama_produk"><i class="bi bi-box-seam"></i> Nama Produk</label>
+          <select name="nama_produk" id="nama_produk" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Buku Buya Yahya">Buku Buya Yahya</option>
             <option value="Rendang Santri">Rendang Santri</option>
@@ -142,8 +269,8 @@
         </select>
 
 
-      <label for="nama_platform">Platform</label>
-        <select name="nama_platform" id="nama_platform" class="select2">
+          <label for="nama_platform"><i class="bi bi-globe"></i> Platform</label>
+          <select name="nama_platform" id="nama_platform" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Bantu Bersama">Bantu Bersama</option>
             <option value="Sharing Happyness">Sharing Happyness</option>
@@ -155,21 +282,23 @@
             <option value="DONASI ONLINE">DONASI ONLINE</option>
         </select>
 
-      <label for="channel">E-Commerce</label>
-        <select name="channel" id="channel" class="select2">
+          <label for="channel"><i class="bi bi-cart-fill"></i> E-Commerce</label>
+          <select name="channel" id="channel" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Shopee">Shopee</option>
             <option value="Lazada">Lazada</option>
             <option value="Tokopedia">Tokopedia</option>
         </select>
 
-      <hr />
+        </div>
 
-      <h2>Data Donatur</h2>
-      <label for="no_hp">Nomor HP</label>
-      <input type="text" name="no_hp" id="no_hp" />
+        <div class="crm-section">
+          <h2><i class="bi bi-person-fill"></i> Data Donatur</h2>
+          
+          <label for="no_hp"><i class="bi bi-telephone-fill"></i> Nomor HP</label>
+          <input type="text" name="no_hp" id="no_hp" />
 
-      <label for="kat_donatur">Kategori Donatur</label>
+          <label for="kat_donatur"><i class="bi bi-bookmark-fill"></i> Kategori Donatur</label>
         <select name="kat_donatur" id="kat_donatur" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Retail">Retail</option>
@@ -178,27 +307,44 @@
         </select>
 
 
-      <label for="did">DID</label>
-      <input type="text" name="did" id="did" />
+          <label for="did"><i class="bi bi-key-fill"></i> DID</label>
+          <input type="text" name="did" id="did" />
 
-      <label for="nama_donatur">Nama Donatur</label>
-      <input type="text" name="nama_donatur" id="nama_donatur" />
+          <label for="nama_donatur"><i class="bi bi-person-fill"></i> Nama Donatur</label>
+          <input type="text" name="nama_donatur" id="nama_donatur" />
 
-      <label for="jenis_kelamin">Jenis Kelamin</label>
+          <label for="jenis_kelamin"><i class="bi bi-gender-ambiguous"></i> Jenis Kelamin</label>
         <select name="jenis_kelamin" id="jenis_kelamin" class="select2">
             <option disabled selected>Select an option</option>
             <option value="Laki-Laki">Laki-Laki</option>
             <option value="Perempuan">Perempuan</option>
         </select>
 
-      <div class="actions">
-        <button type="submit" class="btn-green">Buat Laporan</button>
-        <a href="{{ url('/') }}" class="btn-home">Kembali</a>
-      </div>
-    </form>
-  </main>
+        </div>
+
+        <div class="crm-actions">
+          <a href="{{ url('/') }}" class="btn-back">
+            <i class="bi bi-house-fill"></i> Kembali
+          </a>
+          <button type="submit" class="btn-submit">
+            <i class="bi bi-check-circle-fill"></i> Buat Laporan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ asset('sw.js') }}"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").then(
+        (registration) => console.log("Service worker registered:", registration),
+        (error) => console.error("Service worker registration failed:", error)
+      );
+    }
+  </script>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
+  <script>
   let debounceTimer;
 
   $('#no_hp').on('input', function () {
