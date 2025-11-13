@@ -611,15 +611,16 @@ Jawab langsung tanpa pembuka:";
             $prompt .= "JAM PRODUKTIF: " . $timePatterns['hour'] . ":00-" . ($timePatterns['hour'] + 2) . ":00\n";
         }
         
-        $prompt .= "\nTUGAS: Buatkan forecasting analysis dalam bahasa Indonesia yang:\n";
-        $prompt .= "1. Natural dan conversational (bukan formal report)\n";
-        $prompt .= "2. Sebutkan 3-5 CS yang perlu apresiasi dan yang perlu support\n";
-        $prompt .= "3. Berikan proyeksi sisa minggu ini dan minggu depan\n";
-        $prompt .= "4. Insight praktis untuk improvement keseluruhan tim\n";
-        $prompt .= "5. Maksimal 4 paragraf, setiap paragraf 1-2 kalimat\n";
+        $prompt .= "\nTUGAS: Buatkan forecasting analysis dengan gaya bahasa islami yang santun untuk lingkungan pondok pesantren:\n";
+        $prompt .= "1. Gunakan ungkapan islami yang sopan (Alhamdulillah, Barakallahu, Masya Allah, InsyaAllah, bi idznillah)\n";
+        $prompt .= "2. Apresiasi CS dengan bahasa yang menghargai tanpa membuat yang lain merasa down\n";
+        $prompt .= "3. Sampaikan proyeksi dengan tawakkal dan optimisme dalam ridho Allah\n";
+        $prompt .= "4. Berikan motivasi dan saran yang membangun dengan pendekatan akhlak\n";
+        $prompt .= "5. Maksimal 4 paragraf, setiap paragraf 1-2 kalimat dengan bahasa hangat\n";
         $prompt .= "6. JANGAN gunakan kata '7 hari', gunakan '" . $periodInfo['total_days'] . " hari kerja ini'\n";
-        $prompt .= "7. Fokus pada performa HARIAN, bukan target mingguan\n";
-        $prompt .= "8. Jangan pakai emoji atau bullet points\n";
+        $prompt .= "7. Fokus pada semangat gotong royong dan amanah dalam bertugas\n";
+        $prompt .= "8. Jangan pakai emoji, gunakan bahasa santun seperti 'antum', 'ustadz/ustadzah'\n";
+        $prompt .= "\nCONTOH GAYA: 'Alhamdulillah, performa " . $periodInfo['total_days'] . " hari kerja ini cukup baik atas karunia Allah. Barakallahu untuk antum yang sudah berikhtiar maksimal, dan mari kita saling menguatkan dalam optimisme untuk hari-hari mendatang bi idznillah.'\n";
         $prompt .= "\nJawab langsung tanpa pembuka:";
         
         // Log prompt yang dikirim ke Gemini
