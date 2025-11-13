@@ -198,7 +198,11 @@
         </button>
       </div>
       <div class="more-menu-content">
-        <a href="#" class="more-menu-item">
+        <a href="{{ route('profile') }}" class="more-menu-item">
+          <i class="bi bi-person-circle"></i>
+          <span>Profil Saya</span>
+        </a>
+        <a href="{{ route('settings') }}" class="more-menu-item">
           <i class="bi bi-gear"></i>
           <span>Pengaturan</span>
         </a>
@@ -206,7 +210,7 @@
           <i class="bi bi-question-circle"></i>
           <span>Bantuan</span>
         </a>
-        <a href="#" class="more-menu-item">
+        <a href="{{ route('about') }}" class="more-menu-item">
           <i class="bi bi-info-circle"></i>
           <span>Tentang Aplikasi</span>
         </a>

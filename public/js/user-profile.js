@@ -79,12 +79,12 @@ function initUserProfile() {
         
         <div class="user-dropdown-divider"></div>
         
-        <a href="#" class="user-dropdown-item" onclick="event.preventDefault(); alert('Fitur Profil akan segera hadir!'); return false;">
+        <a href="/profile" class="user-dropdown-item">
           <i class="bi bi-person"></i>
           <span>Profil Saya</span>
         </a>
         
-        <a href="#" class="user-dropdown-item" onclick="event.preventDefault(); alert('Fitur Pengaturan akan segera hadir!'); return false;">
+        <a href="/settings" class="user-dropdown-item">
           <i class="bi bi-gear"></i>
           <span>Pengaturan</span>
         </a>

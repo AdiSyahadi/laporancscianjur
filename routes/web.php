@@ -12,6 +12,8 @@ use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AbsenCsController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SettingsController;
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -20,7 +22,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Protected Routes - Requires Authentication
 Route::middleware(['auth'])->group(function () {
-    Route::get('/', [HomeController::class, 'index']);
+    Route::get('/', [HomeController::class, 'index'])->name('home');
 
     Route::get('/kalkulator', function () {
         return view('kalkulator');
@@ -57,6 +59,21 @@ Route::middleware(['auth'])->group(function () {
     // Partnership Routes
     Route::get('/partnership', [PartnershipController::class, 'create'])->name('partnership.create');
     Route::post('/partnership', [PartnershipController::class, 'store'])->name('partnership.store');
+
+    // Profile Routes
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto'])->name('profile.deletePhoto');
+
+    // Settings Routes
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.updatePassword');
+    Route::post('/settings/logout-all', [SettingsController::class, 'logoutAllDevices'])->name('settings.logoutAllDevices');
+
+    // About Page
+    Route::get('/about', function () {
+        return view('about');
+    })->name('about');
 });
 
 // Test realtime forecasting
@@ -74,6 +91,3 @@ Route::get('/test-realtime', function () {
         ]
     ]);
 });
-
-
-
