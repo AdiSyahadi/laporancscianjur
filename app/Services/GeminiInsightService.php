@@ -25,15 +25,12 @@ class GeminiInsightService
 
     public function generateInsight($data)
     {
-        // Untuk sementara gunakan enhanced fallback dulu while debugging API
-        // Uncomment line di bawah untuk test API call
-        // $cacheKey = 'gemini_insight_' . md5(json_encode($data));
-        // return Cache::remember($cacheKey, 30 * 60, function () use ($data) {
-        //     return $this->callGeminiAPI($data);
-        // });
-        
-        // Gunakan analytics fallback yang sudah diperbaiki untuk CRM
-        return $this->getRealDataFallbackInsight($data);
+        // PURE GEMINI AI - No more fallbacks!
+        $cacheKey = 'gemini_insight_' . md5(json_encode($data));
+        return Cache::remember($cacheKey, 30 * 60, function () use ($data) {
+            \Log::info('=== SMART INSIGHTS: PURE GEMINI AI CALL ===');
+            return $this->callGeminiAPI($data);
+        });
     }
 
     /**
@@ -85,73 +82,51 @@ class GeminiInsightService
                 
                 if (isset($result['candidates'][0]['content']['parts'][0]['text'])) {
                     $insight = $this->formatInsight($result['candidates'][0]['content']['parts'][0]['text']);
-                    \Log::info('Generated AI Insight:', ['insight' => $insight]);
+                    \Log::info('SMART INSIGHTS PURE GEMINI AI:', ['insight' => $insight]);
                     return $insight;
                 }
             }
             
             // Log error untuk debugging
-            \Log::warning('Gemini API failed, using fallback', [
+            \Log::warning('Gemini API failed for Smart Insights', [
                 'status' => $response->status(),
                 'response' => $response->body()
             ]);
             
-            return $this->getRealDataFallbackInsight($data);
+            // Return error message instead of fallback template
+            return "Smart insights sedang tidak tersedia - sistem AI mengalami gangguan. Silakan coba lagi dalam beberapa menit.";
             
         } catch (\Exception $e) {
-            \Log::error('Gemini API Error: ' . $e->getMessage(), [
+            \Log::error('Gemini API Error for Smart Insights: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()
             ]);
-            return $this->getRealDataFallbackInsight($data);
+            return "Smart insights tidak dapat dimuat - terjadi error koneksi AI. Sistem sedang dalam perbaikan.";
         }
     }
 
     private function buildPrompt($data)
     {
-        $prompt = "Anda adalah Operations Manager LAZ AL-BAHJAH menganalisis performa operasional harian melalui sistem CRM internal. Berikan analisis profesional dalam Bahasa Indonesia:
+        $prompt = "Anda adalah Operations Manager LAZ AL-BAHJAH menganalisis performa operasional harian. Berikan analisis singkat dalam Bahasa Indonesia (maksimal 2-3 kalimat):
 
-=== STATUS OPERASIONAL ===
-- Total Perolehan: Rp " . number_format($data['total_donasi']) . "
-- Aktivitas: " . $data['jumlah_aktivitas'] . " entries
-- CS Operasional: " . $data['cs_aktif'] . " orang
-- Pencapaian Target: " . $data['target_progress'] . "%
+=== STATUS OPERASIONAL HARI INI ===
+- Total Perolehan: Rp " . number_format($data['total_revenue'] ?? 0) . "
+- CS Aktif: " . ($data['total_cs'] ?? 0) . " orang
+- Donatur: " . ($data['total_donors'] ?? 0) . " orang
+- Trend: " . ($data['trend'] >= 0 ? "+" : "") . ($data['trend'] ?? 0) . "% vs kemarin
+- Top Performer: " . ($data['top_performer'] ?? 'Belum ada') . "
+- CS Above Target: " . ($data['cs_above_target'] ?? 0) . " CS
+- Progress Target: " . ($data['target_progress'] ?? 0) . "%
 
-=== ANALISIS TIM ===
-- Tim Utama: " . $data['dominant_tim'] . " (" . $data['dominant_tim_percentage'] . "% dari total perolehan)
-- Perolehan Tim Utama: Rp " . number_format($data['dominant_tim_revenue']) . "
-- Risk Concentration: " . $data['revenue_concentration_risk'] . "
-- Efisiensi Tim: Rp " . number_format($data['team_efficiency']) . " per CS
+TUGAS: Buat insight operasional singkat yang:
+1. Natural dan conversational (bukan formal)
+2. Highlight performa hari ini dan top performer
+3. Berikan 1-2 saran actionable
+4. Maksimal 3 kalimat
+5. Gunakan Bahasa Indonesia casual
 
-=== STATUS CS ===
-- CS Produktif: " . $data['productive_cs'] . "/" . $data['cs_aktif'] . "
-- CS Belum Produktif: " . $data['zero_performers'] . " orang
-- Top Performer: " . $data['top_performer_name'] . " (Tim " . $data['top_performer_tim'] . ")
-- Perolehan Tertinggi: Rp " . number_format($data['top_performer_revenue']) . "
-- Performance Gap: " . $data['performance_gap'] . "% di atas rata-rata
+Contoh: 'Operasional hari ini cukup solid dengan target tercapai 85%. Tim perlu fokus mendukung 3 CS yang masih di bawah rata-rata agar performa keseluruhan meningkat.'
 
-=== PROGRAM OPERASIONAL ===
-- Program Utama: " . $data['top_program'] . " (" . number_format($data['top_program_revenue']) . ")
-- Share Program: " . ($data['total_donasi'] > 0 ? round(($data['top_program_revenue'] / $data['total_donasi']) * 100, 1) : 0) . "%
-- Diversifikasi: " . $data['program_diversity'] . " program aktif
-
-=== PROYEKSI & TREND ===
-- Trend Harian: " . ($data['revenue_trend_percentage'] >= 0 ? "+" : "") . $data['revenue_trend_percentage'] . "% vs kemarin
-- Jam Operasional Tersisa: " . $data['hours_remaining'] . " jam
-- Rate per Jam: Rp " . number_format($data['hourly_average']) . "/jam
-- Proyeksi Akhir Hari: Rp " . number_format($data['projected_eod_total']) . "
-- Probabilitas Target: " . $data['target_achievability'] . "%
-
-TUGAS ANALISIS CRM:
-Berikan 1 laporan operasional yang mencakup:
-
-1. STATUS KRITIKAL (CS belum produktif, konsentrasi risiko, gap performa)
-2. REKOMENDASI OPERASIONAL (reallokasi resource, supervisi, program focus)  
-3. PROYEKSI & PLANNING (target achievement, end-of-day forecast, next actions)
-
-Format: 3-4 kalimat professional untuk internal operations review. Gunakan bahasa manajemen operasional, bukan marketing/sales pitch.
-
-Contoh tone yang diinginkan:
-'STATUS: Tim CABANG menguasai 78% perolehan dengan 5 CS belum produktif memerlukan supervisi. OPERASIONAL: Reallokasi database dari tim dominan dan intensifikasi monitoring required. PROYEKSI: Target 85% achievable dengan rata-rata current performance.'";
+Jawab langsung tanpa pembuka:";
 
         return $prompt;
     }
