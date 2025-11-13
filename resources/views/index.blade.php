@@ -437,7 +437,7 @@
         <i class="bi bi-house-door-fill"></i>
         <span>Home</span>
       </div>
-      <a href="{{ url('#') }}" class="menu-item">
+      <a href="{{ route('chatbot') }}" class="menu-item">
         <i class="bi bi-robot"></i>
         <span>Chat AI</span>
       </a>

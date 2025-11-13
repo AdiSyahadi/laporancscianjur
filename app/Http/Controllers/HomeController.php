@@ -165,4 +165,36 @@ class HomeController extends Controller
             'forecasting_summary'
         ));
     }
+
+    public function chatbot()
+    {
+        $today = Carbon::today();
+
+        // Get same data as index for AI assistant
+        $total_donasi = DB::table('laporans')
+            ->whereDate('tanggal', $today)
+            ->sum('jml_perolehan');
+
+        $jumlah_donatur = DB::table('laporans')
+            ->whereDate('tanggal', $today)
+            ->count(DB::raw('DISTINCT no_hp'));
+
+        $jumlah_csAktif = DB::table('laporans')
+            ->whereDate('tanggal', $today)
+            ->distinct('nama_cs')
+            ->count('nama_cs');
+
+        $jumlah_donasi = DB::table('laporans')
+            ->whereDate('tanggal', $today)
+            ->whereNotNull('no_hp')
+            ->whereNotNull('jml_perolehan')
+            ->count();
+
+        return view('chatbot', compact(
+            'total_donasi',
+            'jumlah_donatur',
+            'jumlah_csAktif',
+            'jumlah_donasi'
+        ));
+    }
 }

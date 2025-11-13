@@ -14,6 +14,7 @@ use App\Http\Controllers\AbsenCsController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ChatbotController;
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -74,6 +75,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/about', function () {
         return view('about');
     })->name('about');
+
+    // Chatbot AI
+    Route::get('/chatbot', [HomeController::class, 'chatbot'])->name('chatbot');
+    Route::post('/chatbot/chat', [ChatbotController::class, 'chat'])->name('chatbot.chat');
 });
 
 // Test realtime forecasting
