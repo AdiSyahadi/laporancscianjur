@@ -50,6 +50,12 @@ use App\Http\Controllers\PengambilanController;
 Route::get('/pengambilan', [PengambilanController::class, 'create'])->name('pengambilan.form');
 Route::post('/pengambilan', [PengambilanController::class, 'store'])->name('pengambilan.store');
 
+// Partnership
+use App\Http\Controllers\PartnershipController;
+
+Route::get('/partnership', [PartnershipController::class, 'create'])->name('partnership.create');
+Route::post('/partnership', [PartnershipController::class, 'store'])->name('partnership.store');
+
 // Test realtime forecasting
 Route::get('/test-realtime', function () {
     return response()->json([

@@ -153,6 +153,12 @@
   <a href="{{ url('/kehadiran') }}" class="service">
     <i class="bi bi-moon-stars"></i><span>Absensi Ubudiyah</span>
   </a>
+
+  <!-- Partnership -->
+  <a href="{{ url('/partnership') }}" class="service">
+    <i class="bi bi-people-fill"></i>
+    <span>Partnership</span>
+  </a>
 </section>
 
     <section class="promo-banner">
