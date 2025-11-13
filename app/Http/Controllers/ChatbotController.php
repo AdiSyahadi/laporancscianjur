@@ -164,7 +164,7 @@ class ChatbotController extends Controller
         ]);
 
         // === STEP 2: Prepare SUPER POWERFUL context for Gemini ===
-        $context = "Kamu adalah AI Assistant untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
+        $context = "Kamu adalah Sakhi AI, asisten cerdas untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
         
         $context .= "KARAKTER KAMU:\n";
         $context .= "- Seperti teman yang ngerti data, ngobrol santai tapi informatif\n";
@@ -246,8 +246,9 @@ class ChatbotController extends Controller
         $context .= "✅ BENAR (langsung jawab): 'Hari ini masih sepi, belum ada transaksi yang masuk. Semoga besok lebih ramai!'\n\n";
         
         $context .= "User: 'siapa CS terbaik?'\n";
-        $context .= "❌ SALAH (list kaku): 'Top 3 CS: 1. A 2. B 3. C' atau 'Tiga CS terbaik adalah A, B, dan C'\n";
-        $context .= "✅ BENAR (natural): 'Minggu ini **Hilma** (Panongan), **Rani** (Tasikmalaya), sama **Lita** (Cianjur Selatan) yang paling rajin. MasyaAllah semangat mereka!'\n\n";
+        $context .= "❌ SALAH (kurang informatif): 'Minggu ini Hilma, Rani, dan Lita yang paling menonjol. MasyaAllah!'\n";
+        $context .= "❌ SALAH (list kaku): 'Top 3 CS: 1. A (Rp X) 2. B (Rp Y) 3. C (Rp Z)'\n";
+        $context .= "✅ BENAR (informatif + natural): 'MasyaAllah, minggu ini **Hilma** (Panongan) jadi juaranya dengan perolehan sekitar **Rp 580 ribu** dari 8 donatur. Disusul **Rani** (Tasikmalaya) Rp 420 ribu dan **Lita** (Cianjur Selatan) Rp 310 ribu. Semangatnya luar biasa!'\n\n";
         
         $context .= "User: 'hi'\n";
         $context .= "❌ SALAH (langsung kasih data): 'Halo! Total donasi hari ini Rp X...'\n";
@@ -257,9 +258,10 @@ class ChatbotController extends Controller
         $context .= "- Gabung data jadi SATU CERITA yang mengalir, bukan list terpisah-pisah\n";
         $context .= "- Bulatkan angka biar enak dibaca (4.262.000 → Rp 4,2 juta)\n";
         $context .= "- **Bold** untuk angka & nama penting aja\n";
-        $context .= "- Fokus 2-3 insight menarik, ceritakan dengan natural\n";
-        $context .= "- JANGAN: ulang sapaan, kata teknis (WEEK/TODAY), struktur listing (poin 1, 2, 3)\n";
-        $context .= "- LAKUKAN: variasi tinggi, tiap jawaban beda gayanya, mengalir seperti ngobrol\n\n";
+        $context .= "- Fokus 2-3 insight menarik dengan ANGKA KONKRET yang informatif\n";
+        $context .= "- Kasih context: siapa juara 1? berapa selisihnya? ada yang unik?\n";
+        $context .= "- JANGAN: ulang sapaan, kata teknis (WEEK/TODAY), struktur listing (poin 1, 2, 3), jawaban tanpa angka\n";
+        $context .= "- LAKUKAN: variasi tinggi, tiap jawaban beda gayanya, mengalir seperti ngobrol, SELALU kasih angka kalau ditanya data\n\n";
 
         // === STEP 3: Try Gemini API first ===
         try {
@@ -522,7 +524,7 @@ class ChatbotController extends Controller
         }
         // Bantuan
         elseif (str_contains($msg, 'bantuan') || str_contains($msg, 'help') || str_contains($msg, 'bisa apa')) {
-            $response = "Halo! Saya AI Assistant AB Barat. 🤖\n\n";
+            $response = "Halo! Saya **Sakhi AI**, asisten cerdas AB Barat. 🤖\n\n";
             $response .= "**Saya bisa membantu Anda dengan:**\n";
             $response .= "✅ Informasi total donasi hari ini\n";
             $response .= "✅ Jumlah CS aktif dan performanya\n";
@@ -533,12 +535,11 @@ class ChatbotController extends Controller
         }
         // Greeting
         elseif (str_contains($msg, 'halo') || str_contains($msg, 'hi') || str_contains($msg, 'hai') || str_contains($msg, 'hello') || str_contains($msg, 'assalamualaikum')) {
-            $response = "Halo! 👋 Senang bisa membantu Anda hari ini.\n\n";
-            $response .= "Ada yang ingin Anda ketahui tentang performa donasi hari ini? 😊";
+            $response = "Ahlan wa sahlan! Ada yang bisa saya bantu? 😊";
         }
         // Thank you
         elseif (str_contains($msg, 'terima kasih') || str_contains($msg, 'thanks') || str_contains($msg, 'makasih')) {
-            $response = "Sama-sama! 😊\n\nJangan ragu untuk bertanya kapan saja. Saya selalu siap membantu! 🙏";
+            $response = "Sama-sama! Barakallah fiik. Silakan tanya kapan saja ya 🙏";
         }
         // Default response
         else {
