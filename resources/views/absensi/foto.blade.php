@@ -3,82 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#059669"/>
+  <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
+  <link rel="manifest" href="{{ asset('/manifest.json') }}">
   <title>Upload Foto</title>
+  <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      background: linear-gradient(135deg, #e0f7e9, #ffffff);
+    body { background: #f5f7fa; }
+    
+    .foto-header { 
+      background: white; 
+      padding: 1rem; 
+      margin-bottom: 1rem;
       display: flex;
-      justify-content: center;
       align-items: center;
-      padding: 20px;
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
+      gap: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-
-    .glass {
-      width: 100%;
-      max-width: 430px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      padding: 20px;
+    
+    .foto-header a { 
+      color: #059669; 
+      font-size: 1.5rem; 
+      text-decoration: none;
+    }
+    
+    .foto-container { 
+      background: white; 
+      padding: 1.5rem 1rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
       text-align: center;
-      border: 1px solid rgba(255, 255, 255, 0.3);
     }
 
-    h2 {
-      margin-top: 0;
-      color: #1b4332;
-    }
-
-    video, img {
+    video, #preview {
       width: 100%;
       border-radius: 12px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-    }
-
-    button, select {
-      margin-top: 10px;
-      background: #2d6a4f;
-      color: white;
-      padding: 10px;
-      border-radius: 10px;
-      border: none;
-      width: 100%;
-      font-size: 16px;
-      cursor: pointer;
-      transition: background 0.3s ease;
-    }
-
-    button:hover {
-      background: #1b4332;
+      margin: 0.75rem 0;
+      border: 2px solid #e2e8f0;
+      transform: scaleX(-1);
     }
 
     select {
-      background-color: #ffffff;
-      color: #2d6a4f;
-      font-weight: bold;
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1rem;
+      padding-right: 2.5rem;
+      margin-bottom: 1rem;
     }
 
-    input[type="hidden"] {
-      display: none;
+    select:focus {
+      outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5,150,105,0.1);
+    }
+
+    .btn-capture, .btn-submit {
+      width: 100%;
+      background: #059669;
+      color: white;
+      padding: 0.875rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .btn-capture:active, .btn-submit:active {
+      transform: scale(0.98);
     }
   </style>
 </head>
 <body>
-  <div class="glass">
-    <h2>Ambil Foto</h2>
+  <div class="app-container">
+    <div class="foto-header">
+      <a href="{{ url('/') }}"><i class="bi bi-arrow-left"></i></a>
+      <div>
+        <p class="greeting">UPLOAD FOTO</p>
+        <h1 class="location" style="font-size: 1.25rem; margin: 0;">Foto Absensi</h1>
+      </div>
+    </div>
+
+    <div class="foto-container">
 
     <select id="cameraSelect">
-      <option disabled selected>Pilih Kamera...</option>
+      <option disabled selected><i class="bi bi-camera-video"></i> Pilih Kamera...</option>
     </select>
 
     <video id="video" autoplay playsinline muted></video>
@@ -87,10 +110,25 @@
     <form method="POST" action="{{ route('absensi.foto.submit', $absensi->id) }}" enctype="multipart/form-data">
       @csrf
       <input type="hidden" name="image" id="imageData" />
-      <button type="button" onclick="capture()">Ambil Foto</button>
-      <button type="submit">Kirim</button>
+      <button type="button" class="btn-capture" onclick="capture()">
+        <i class="bi bi-camera-fill"></i> Ambil Foto
+      </button>
+      <button type="submit" class="btn-submit">
+        <i class="bi bi-check-circle-fill"></i> Kirim
+      </button>
     </form>
+    </div>
   </div>
+
+  <script src="{{ asset('sw.js') }}"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").then(
+        (registration) => console.log("Service worker registered:", registration),
+        (error) => console.error("Service worker registration failed:", error)
+      );
+    }
+  </script>
 
   <script>
   const video = document.getElementById('video');
@@ -198,6 +236,10 @@
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
+    
+    // Flip horizontal untuk hasil foto normal
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0);
 
     const dataURL = canvas.toDataURL('image/png');

@@ -5,7 +5,7 @@
   
   body {
     font-family: 'Segoe UI', sans-serif;
-    background-color: #f0f4f8;
+    background-color: #f5f7fa;
     color: #333;
     margin: 0;
     display: flex;
@@ -13,14 +13,14 @@
     align-items: center;
     flex-direction: column;
     min-height: 100vh;
-    overflow-x: hidden; /* Hindari scroll horizontal */
+    overflow-x: hidden;
   }
   
   /* Main container styling */
   .container {
     background-color: #ffffff;
     border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
     padding: 30px;
     max-width: 500px;
     width: 100%;
@@ -48,7 +48,7 @@
   }
   
   .tab.active {
-    background-color: #046937;
+    background-color: #059669;
     color: #ffffff;
   }
   
@@ -66,7 +66,7 @@
   
   /* Headings */
   h1 {
-    color: #046937;
+    color: #059669;
     font-size: 28px;
     margin-bottom: 25px;
     text-align: center;
@@ -102,14 +102,16 @@
   input:focus,
   select:focus,
   textarea:focus {
-    border-color: #046937;
+    border-color: #059669;
     outline: none;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
   }
   
   input[readonly] {
-    background-color: #f1f1f1;
-    color: #999;
-    cursor: not-allowed;
+    background-color: #f8fafc;
+    color: #059669;
+    font-weight: 600;
+    cursor: default;
   }
   
   /* Buttons */
@@ -118,7 +120,7 @@
   .sedekah-button,
   .zakat-button {
     display: inline-block;
-    background-color: #046937;
+    background-color: #059669;
     color: #fff;
     border: none;
     padding: 12px 20px;
@@ -136,19 +138,19 @@
   button:hover,
   .sedekah-button:hover,
   .zakat-button:hover {
-    background-color: #03512a;
+    background-color: #047857;
   }
   
   /* Reset button */
   .reset-button {
-    background-color: transparent;
-    color: #F6C215;
-    border: 2px solid #F6C215;
+    background-color: white;
+    color: #4a5568;
+    border: 1px solid #e2e8f0;
   }
   
   .reset-button:hover {
-    background-color: #F6C215;
-    color: #fff;
+    background-color: #f8fafc;
+    color: #2d3748;
   }
   
   /* Extra buttons */
@@ -170,29 +172,40 @@
   /* Result box */
   #result {
     margin-top: 20px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #046937;
-    background-color: #f1fdf6;
-    border: 1px solid #c3e6cb;
-    padding: 16px;
-    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #065f46;
+    background-color: #d1fae5;
+    border: 2px dashed #059669;
+    padding: 20px;
+    border-radius: 12px;
     text-align: center;
-    line-height: 1.6;
+    line-height: 1.8;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  #result:empty::before {
+    content: "💰 Hasil perhitungan zakat akan muncul di sini";
+    color: #6b7280;
+    font-weight: 500;
+    font-size: 14px;
   }
 
   a.btn-home {
     display: block;
     width: 100%;
     padding: 14px;
-    background: linear-gradient(90deg, #ffda0b, #f4a402);
-    color: white;
+    background: white;
+    color: #059669;
+    border: 1px solid #059669;
     text-align: center;
-    border: none;
-    border-radius: 25px;
+    border-radius: 8px;
     font-size: 16px;
+    font-weight: 600;
     cursor: pointer;
     text-decoration: none;
-    transition: transform 0.3s ease;
-    margin-top: 20px;
+    margin-top: 10px;
 }

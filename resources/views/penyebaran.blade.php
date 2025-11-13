@@ -3,505 +3,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#059669">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <title>Form Penyebaran</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-
-        h1 {
-            text-align: center;
-            color: #2d6a4f;
-            margin-bottom: 30px;
-            font-weight: 600;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .input-icon {
-            position: relative;
-        }
-
-        .input-icon input,
-        .input-icon select {
-            width: 100%;
-            padding: 12px 15px 12px 45px;
-            border: 2px solid #e1e1e1;
-            border-radius: 10px;
-            font-size: 16px;
-            transition: all 0.3s ease;
-        }
-
-        .input-icon i {
-            position: absolute;
-            left: 15px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #2d6a4f;
-        }
-
-        .input-icon input:focus,
-        .input-icon select:focus {
-            outline: none;
-            border-color: #2d6a4f;
-            box-shadow: 0 0 10px rgba(45, 106, 79, 0.1);
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: #333;
-            font-weight: 500;
-        }
-
-        textarea {
-            width: 100%;
-            border-radius: 10px;
-            border: 2px solid #e1e1e1;
-            padding: 12px 15px;
-            font-size: 16px;
-            resize: vertical;
-            font-family: 'Poppins', sans-serif;
-            transition: all 0.3s ease;
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: #2d6a4f;
-            box-shadow: 0 0 10px rgba(45, 106, 79, 0.1);
-        }
-
-        .photo-options {
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .photo-method-buttons {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .method-btn {
-            flex: 1;
-            padding: 12px;
-            border: 2px solid #e1e1e1;
-            background: white;
-            border-radius: 10px;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.3s ease;
-            font-size: 14px;
-            color: #666;
-        }
-
-        .method-btn.active {
-            background: #2d6a4f;
-            color: white;
-            border-color: #2d6a4f;
-        }
-
-        .method-btn:hover {
-            border-color: #2d6a4f;
-        }
-
-        .camera-section,
-        .upload-section {
-            display: none;
-        }
-
-        .camera-section.active,
-        .upload-section.active {
-            display: block;
-        }
-
-        video, img#preview {
-            width: 100%;
-            border-radius: 12px;
-            margin-bottom: 12px;
-            border: 2px solid #e1e1e1;
-            max-height: 300px;
-            object-fit: cover;
-        }
-
-        .upload-area {
-            border: 2px dashed #2d6a4f;
-            border-radius: 12px;
-            padding: 40px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: #f8fff9;
-        }
-
-        .upload-area:hover {
-            background: #e8f5e8;
-            border-color: #1b4332;
-        }
-
-        .upload-area.dragover {
-            background: #e8f5e8;
-            border-color: #1b4332;
-            transform: scale(1.02);
-        }
-
-        .upload-icon {
-            font-size: 48px;
-            color: #2d6a4f;
-            margin-bottom: 15px;
-        }
-
-        .upload-text {
-            color: #2d6a4f;
-            font-weight: 500;
-            margin-bottom: 10px;
-        }
-
-        .upload-subtext {
-            color: #666;
-            font-size: 14px;
-        }
-
-        #fileInput {
-            display: none;
-        }
-
-        button, select {
-            margin-top: 10px;
-            background: #2d6a4f;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 10px;
-            border: none;
-            width: 100%;
-            font-size: 16px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 500;
-        }
-
-        button:hover {
-            background: #1b4332;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(45, 106, 79, 0.3);
-        }
-
-        .btn-home {
-            display: inline-block;
-            text-align: center;
-            text-decoration: none;
-            background: #6c757d;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 10px;
-            margin-top: 10px;
-            width: 100%;
-            font-size: 16px;
-            font-weight: 500;
-            transition: all 0.3s ease;
-        }
-
-        .btn-home:hover {
-            background: #5a6268;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
-        }
-
-        .map {
-            height: 300px;
-            border-radius: 10px;
-            margin-bottom: 10px;
-            border: 2px solid #e1e1e1;
-        }
-
-        h5 {
-            color: #2d6a4f;
-            margin: 20px 0 10px 0;
-            font-weight: 600;
-        }
-
-        .modal-success-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-
-        .modal-success-box {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            max-width: 400px;
-            width: 90%;
-            text-align: center;
-            position: relative;
-        }
-
-        .modal-success-close {
-            position: absolute;
-            top: 15px;
-            right: 20px;
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            color: #666;
-        }
-
-        .modal-success-title {
-            color: #2d6a4f;
-            margin-bottom: 15px;
-            font-size: 24px;
-            font-weight: 600;
-        }
-
-        .modal-success-message {
-            color: #666;
-            margin-bottom: 25px;
-            font-size: 16px;
-        }
-
-        .modal-success-actions {
-            display: flex;
-            gap: 15px;
-        }
-
-        .btn-success,
-        .btn-secondary {
-            flex: 1;
-            padding: 12px;
-            border-radius: 10px;
-            text-decoration: none;
-            font-weight: 500;
-            text-align: center;
-            transition: all 0.3s ease;
-        }
-
-        .btn-success {
-            background: #2d6a4f;
-            color: white;
-        }
-
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-
-        .preview-container {
-            position: relative;
-            display: inline-block;
-            width: 100%;
-        }
-
-        .remove-photo {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: rgba(220, 53, 69, 0.9);
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 35px;
-            height: 35px;
-            cursor: pointer;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s ease;
-        }
-
-        .remove-photo:hover {
-            background: #dc3545;
-            transform: scale(1.1);
-        }
-
-        /* Custom Geocoder Input */
-        .search-location {
-            position: relative;
-            margin-bottom: 10px;
-        }
-
-        .search-location input {
-            width: 100%;
-            padding: 12px 15px 12px 45px;
-            border: 2px solid #e1e1e1;
-            border-radius: 10px;
-            font-size: 16px;
-            background: white;
-            transition: all 0.3s ease;
-        }
-
-        .search-location i {
-            position: absolute;
-            left: 15px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #2d6a4f;
-        }
-
-        .search-location input:focus {
-            outline: none;
-            border-color: #2d6a4f;
-            box-shadow: 0 0 10px rgba(45, 106, 79, 0.1);
-        }
-
-        /* Loading indicator */
-        .loading {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #2d6a4f;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-left: 10px;
-            vertical-align: middle;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* Location tracking indicator */
-        .location-tracking {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-top: 5px;
-            font-size: 14px;
-            color: #2d6a4f;
-        }
-
-        .location-dot {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            background-color: #2d6a4f;
-            border-radius: 50%;
-            margin-right: 5px;
-            animation: pulse 1.5s infinite;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.3; }
-            100% { opacity: 1; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/penyebaran/style.css') }}">
 </head>
 <body>
-    <div class="container">
-        <h1>Form Penyebaran</h1>
-
-        <div id="successModal" class="modal-success-overlay" style="display: none;">
-            <div class="modal-success-box">
-                <button onclick="document.getElementById('successModal').style.display='none'" class="modal-success-close">&times;</button>
-                <h3 class="modal-success-title">Berhasil!</h3>
-                <p class="modal-success-message">Data berhasil disimpan!</p>
-                <div class="modal-success-actions">
-                    <a href="#" onclick="location.reload()" class="btn-success">Input lagi</a>
-                    <a href="/" class="btn-secondary">Kembali</a>
-                </div>
-            </div>
+    <div class="app-container">
+        <div class="header">
+            <a href="{{ url('/') }}" class="back-button">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h1>Form Penyebaran</h1>
+            <div class="header-spacer"></div>
         </div>
 
+        @if(session('success'))
+        <div class="success-alert">
+            <div class="success-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div class="success-content">
+                <div class="success-title">Berhasil!</div>
+                <div class="success-message">{{ session('success') }}</div>
+            </div>
+        </div>
+        @endif
+
+        <div class="form-container">
         <form id="tokoForm" method="POST" action="/penyebaran">
             @csrf
             <div class="form-group">
-                <label for="tanggal_registrasi">Tanggal:</label>
-                <div class="input-icon">
-                    <input type="date" id="tanggal_registrasi" name="tanggal_registrasi" required>
-                    <i class="fas fa-calendar"></i>
-                </div>
+                <label for="tanggal_registrasi">
+                    <i class="bi bi-calendar-event"></i>
+                    Tanggal
+                </label>
+                <input type="date" id="tanggal_registrasi" name="tanggal_registrasi" required>
             </div>
 
             <div class="form-group">
-                <label for="nama_cs">Nama CS:</label>
-                <div class="input-icon">
-                    <select id="nama_cs" name="nama_cs" required>
-                        <option value="" disabled selected>Pilih Nama CS</option>
-                        <option value="Topik">Topik</option>
-                        <option value="Fauzan">Fauzan</option>
-                        <option value="Nandi">Nandi</option>
-                        <option value="Reza">Reza</option>
-                    </select>
-                    <i class="fas fa-user"></i>
-                </div>
+                <label for="nama_cs">
+                    <i class="bi bi-person"></i>
+                    Nama CS
+                </label>
+                <select id="nama_cs" name="nama_cs" required>
+                    <option value="" disabled selected>Pilih Nama CS</option>
+                    <option value="Topik">Topik</option>
+                    <option value="Fauzan">Fauzan</option>
+                    <option value="Nandi">Nandi</option>
+                    <option value="Reza">Reza</option>
+                </select>
             </div>
 
             <div class="form-group">
-                <label for="nomor_kencleng">Nomor Kencleng:</label>
-                <div class="input-icon">
-                    <input type="text" id="nomor_kencleng" name="nomor_kencleng" placeholder="Masukkan nomor kencleng" required>
-                    <i class="fas fa-coins"></i>
-                </div>
+                <label for="nomor_kencleng">
+                    <i class="bi bi-upc-scan"></i>
+                    Nomor Kencleng
+                </label>
+                <input type="text" id="nomor_kencleng" name="nomor_kencleng" placeholder="Contoh: KNC001" required>
             </div>
 
             <div class="form-group">
-                <label for="nama_toko">Nama Toko:</label>
-                <div class="input-icon">
-                    <input type="text" id="nama_toko" name="nama_toko" placeholder="Masukkan nama toko" required>
-                    <i class="fas fa-store"></i>
-                </div>
+                <label for="nama_toko">
+                    <i class="bi bi-shop"></i>
+                    Nama Toko
+                </label>
+                <input type="text" id="nama_toko" name="nama_toko" placeholder="Contoh: Toko Berkah" required>
             </div>
 
             <div class="form-group">
-                <label for="nama_donatur">Nama Pemilik:</label>
-                <div class="input-icon">
-                    <input type="text" id="nama_donatur" name="nama_donatur" placeholder="Masukkan nama pemilik" required>
-                    <i class="fas fa-user-tie"></i>
-                </div>
+                <label for="nama_donatur">
+                    <i class="bi bi-person-badge"></i>
+                    Nama Pemilik
+                </label>
+                <input type="text" id="nama_donatur" name="nama_donatur" placeholder="Contoh: Ahmad Ridwan" required>
             </div>
 
             <div class="form-group">
-                <label for="no_hp">No. HP:</label>
-                <div class="input-icon">
-                    <input type="text" id="no_hp" name="no_hp" placeholder="Masukkan nomor HP" required>
-                    <i class="fas fa-phone"></i>
-                </div>
+                <label for="no_hp">
+                    <i class="bi bi-phone"></i>
+                    No. HP
+                </label>
+                <input type="text" id="no_hp" name="no_hp" placeholder="Contoh: 08123456789" required>
             </div>
 
-            <h5>Foto Toko</h5>
+            <h5><i class="bi bi-camera"></i> Foto Toko</h5>
             <div class="photo-options">
                 <div class="photo-method-buttons">
                     <button type="button" class="method-btn active" onclick="switchPhotoMethod('camera')">
-                        <i class="fas fa-camera"></i><br>Ambil Foto
+                        <i class="bi bi-camera-fill"></i>
+                        <span>Ambil Foto</span>
                     </button>
                     <button type="button" class="method-btn" onclick="switchPhotoMethod('upload')">
-                        <i class="fas fa-upload"></i><br>Upload Foto
+                        <i class="bi bi-upload"></i>
+                        <span>Upload Foto</span>
                     </button>
                 </div>
 
@@ -510,14 +110,16 @@
                         <option disabled selected>Pilih Kamera...</option>
                     </select>
                     <video id="video" autoplay playsinline></video>
-                    <button type="button" id="captureBtn" onclick="captureOrRetake()">📷 Ambil Foto</button>
+                    <button type="button" id="captureBtn" onclick="captureOrRetake()">
+                        <i class="bi bi-camera"></i> Ambil Foto
+                    </button>
                 </div>
 
                 <div class="upload-section">
                     <div class="upload-area" onclick="document.getElementById('fileInput').click()" 
                          ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
                         <div class="upload-icon">
-                            <i class="fas fa-cloud-upload-alt"></i>
+                            <i class="bi bi-cloud-upload"></i>
                         </div>
                         <div class="upload-text">Klik untuk pilih foto atau drag & drop</div>
                         <div class="upload-subtext">Format: JPG, PNG, max 5MB</div>
@@ -525,7 +127,7 @@
                     <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
                 </div>
 
-                <div class="preview-container" style="display: none;">
+                <div class="preview-container hidden">
                     <img id="preview" src="" alt="Preview Foto">
                     <button type="button" class="remove-photo" onclick="removePhoto()">×</button>
                 </div>
@@ -533,64 +135,76 @@
 
             <input type="hidden" name="foto_base64" id="foto_base64">
 
-            <h5>STATUS</h5>
+            <h5><i class="bi bi-check-circle"></i> Status</h5>
             <div class="form-group">
-                <div class="input-icon">
-                    <select id="status" name="status" required>
-                        <option value="" disabled selected>Pilih Status</option>
-                        <option value="Di tolak">Di tolak</option>
-                        <option value="Di terima">Di terima</option>
-                    </select>
-                    <i class="fas fa-check-circle"></i>
-                </div>
+                <select id="status" name="status" required>
+                    <option value="" disabled selected>Pilih Status</option>
+                    <option value="Di tolak">Di tolak</option>
+                    <option value="Di terima">Di terima</option>
+                </select>
             </div>
 
             <div class="form-group">
-                <label for="keterangan">Keterangan</label>
+                <label for="keterangan">
+                    <i class="bi bi-card-text"></i>
+                    Keterangan
+                </label>
                 <textarea name="keterangan" rows="3" placeholder="Tambahkan keterangan..."></textarea>
             </div>
 
-            <!-- Kolom pencarian alamat -->
+            <h5><i class="bi bi-geo-alt"></i> Lokasi</h5>
             <div class="form-group">
-                <label for="search-address">Cari Alamat:</label>
+                <label for="search-address">Cari Alamat</label>
                 <div class="search-location">
-                    <i class="fas fa-search"></i>
+                    <i class="bi bi-search"></i>
                     <input type="text" id="search-address" placeholder="Ketik alamat untuk mencari..." autocomplete="off">
-                    <span id="loadingIndicator" class="loading" style="display: none;"></span>
+                    <span id="loadingIndicator" class="loading hidden"></span>
                 </div>
-                <button type="button" id="useCurrentLocation" style="font-size:14px; padding:8px; margin-top:5px; width:auto;">
-                    📍 Gunakan Lokasi Saya
+                <button type="button" id="useCurrentLocation">
+                    <i class="bi bi-geo-alt-fill"></i> Gunakan Lokasi Saya
                 </button>
             </div>
 
-            <!-- Peta -->
             <div class="form-group">
-                <label for="alamat">Lokasi di Peta:</label>
+                <label for="alamat">Lokasi di Peta</label>
                 <div id="map" class="map"></div>
-                <div id="locationStatus" class="location-tracking" style="display: none;">
+                <div id="locationStatus" class="location-tracking hidden">
                     <div class="location-dot"></div>
                     <span>Menelusuri lokasi Anda...</span>
                 </div>
             </div>
 
-            <!-- Input alamat otomatis -->
             <div class="form-group">
-                <div class="input-icon">
-                    <input type="text" id="alamat" name="alamat" placeholder="Alamat akan otomatis terisi" readonly>
-                    <i class="fas fa-map-marker-alt"></i>
-                </div>
+                <label for="alamat">
+                    <i class="bi bi-map"></i>
+                    Alamat
+                </label>
+                <input type="text" id="alamat" name="alamat" placeholder="Alamat akan otomatis terisi" readonly>
             </div>
 
             <input type="hidden" id="latitude" name="latitude">
             <input type="hidden" id="longitude" name="longitude">
 
-            <button type="submit">Simpan Data</button>
-            <a href="/" class="btn-home">Kembali</a>
+            <button type="submit" class="btn-submit">
+                <i class="bi bi-check-circle"></i>
+                Simpan Data
+            </button>
         </form>
+        </div>
     </div>
 
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('{{ asset('sw.js') }}').then(registration => {
+                console.log('Service Worker registered');
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+    </script>
     <script>
         // Variabel global
         let map, marker, userMarker;
@@ -902,7 +516,13 @@
                 if (!video.videoWidth) return alert("Kamera belum siap.");
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
-                canvas.getContext('2d').drawImage(video, 0, 0);
+                const ctx = canvas.getContext('2d');
+                // Flip canvas to correct mirror effect
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(video, 0, 0);
+                // Reset transform
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
                 showPreview(canvas.toDataURL('image/jpeg', 0.8));
             } else {
                 resetPhotoPreview();
@@ -928,10 +548,10 @@
         function showPreview(dataURL) {
             imageData.value = dataURL;
             preview.src = dataURL;
-            previewContainer.style.display = 'block';
+            previewContainer.classList.remove('hidden');
             if (currentMethod === 'camera') {
-                video.style.display = 'none';
-                captureBtn.innerText = "🔄 Ulangi Foto";
+                video.classList.add('hidden');
+                captureBtn.innerHTML = "<i class='bi bi-arrow-clockwise'></i> Ulangi Foto";
                 isPreview = true;
                 stream.getTracks().forEach(t => t.stop());
             }
@@ -946,10 +566,10 @@
         function resetPhotoPreview() {
             imageData.value = '';
             preview.src = '';
-            previewContainer.style.display = 'none';
+            previewContainer.classList.add('hidden');
             if (currentMethod === 'camera') {
-                video.style.display = 'block';
-                captureBtn.innerText = "📷 Ambil Foto";
+                video.classList.remove('hidden');
+                captureBtn.innerHTML = "<i class='bi bi-camera'></i> Ambil Foto";
                 isPreview = false;
             }
         }

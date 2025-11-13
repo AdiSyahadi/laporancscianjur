@@ -3,121 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#059669"/>
+  <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
+  <link rel="manifest" href="{{ asset('/manifest.json') }}">
   <title>Form Absensi</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: 'Poppins', sans-serif;
-      background-color: #f8f8f8;
-      color: #333;
-      padding: 20px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-    }
-
-    .glass {
-      width: 100%;
-      max-width: 480px;
-      background-color: #fff;
-      border-radius: 16px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
-      padding: 1.5rem;
-    }
-
-    h2 {
-      margin-top: 0;
-      font-size: 20px;
-      font-weight: 600;
-      text-align: center;
+    body { background: #f5f7fa; }
+    
+    .absensi-header { 
+      background: white; 
+      padding: 1rem; 
       margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 6px;
-      margin-top: 1rem;
+    
+    .absensi-header a { 
+      color: #059669; 
+      font-size: 1.5rem; 
+      text-decoration: none;
     }
-
-    select,
-    textarea,
-    input[type="text"],
-    input[type="hidden"] {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #ccc;
+    
+    .absensi-form { 
+      background: white; 
+      padding: 1.5rem 1rem;
       border-radius: 12px;
-      font-size: 14px;
-      background-color: #fff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-      transition: border-color 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
-
-    select:focus,
-    textarea:focus,
-    input[type="text"]:focus {
-      border-color: #00bfa5;
+    
+    .absensi-form label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      color: #2d3748;
+      margin: 1rem 0 0.5rem 0;
+      font-size: 0.9rem;
+    }
+    
+    .absensi-form label i { color: #059669; }
+    
+    .absensi-form select,
+    .absensi-form textarea,
+    .absensi-form input {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+    }
+    
+    .absensi-form select:focus,
+    .absensi-form textarea:focus,
+    .absensi-form input:focus {
       outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5,150,105,0.1);
+    }
+    
+    .absensi-form select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1rem;
+      padding-right: 2.5rem;
     }
 
-    textarea {
-      min-height: 80px;
-      resize: vertical;
-    }
-
-    button[type="submit"] {
+    .btn-submit {
       width: 100%;
-      background-color: #00c6a9;
+      background: #059669;
       color: white;
-      padding: 12px;
+      padding: 0.875rem;
       border: none;
-      border-radius: 12px;
-      font-size: 16px;
+      border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
-      transition: background-color 0.3s ease;
-      margin-top: 1rem;
+      margin-top: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
     }
 
-    button[type="submit"]:hover {
-      background-color: #009e89;
-    }
-
-    a.btn-home {
-      display: inline-block;
+    .btn-home {
       width: 100%;
-      text-align: center;
-      background-color: #ddd;
-      color: #000;
-      padding: 12px;
-      border-radius: 12px;
-      font-weight: 500;
+      background: white;
+      color: #059669;
+      padding: 0.875rem;
+      border: 1px solid #059669;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
       text-decoration: none;
       margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
     }
   </style>
 </head>
 <body>
-  <form class="glass" method="POST" action="{{ route('absensi.store') }}">
-    @csrf
-    <h2>Form Absensi</h2>
+  <div class="app-container">
+    <div class="absensi-header">
+      <a href="{{ url('/') }}"><i class="bi bi-arrow-left"></i></a>
+      <div>
+        <p class="greeting">FORM ABSENSI</p>
+        <h1 class="location" style="font-size: 1.25rem; margin: 0;">Data Kehadiran & Ubudiyah</h1>
+      </div>
+    </div>
 
-    <label>Nama</label>
-    <select name="nama" required style="max-height: 150px; overflow-y: auto; display: block;">
+    <div class="absensi-form">
+  <form method="POST" action="{{ route('absensi.store') }}">
+    @csrf
+
+    <label><i class="bi bi-person-badge-fill"></i> Nama</label>
+    <select name="nama" required>
       @foreach($csList as $name)
         <option value="{{ $name }}">{{ $name }}</option>
       @endforeach
     </select>
 
-    <label>Status</label>
+    <label><i class="bi bi-calendar-check-fill"></i> Status</label>
     <select name="status" required>
       <option value="Hadir">Hadir</option>
       <option value="Izin">Izin</option>
@@ -125,7 +140,7 @@
       <option value="Tugas diluar">Tugas diluar</option>
     </select>
 
-    <label>Ubudiyah</label>
+    <label><i class="bi bi-stars"></i> Ubudiyah</label>
     <select name="ubudiyah" required>
       <option value="Shalat Tahajud">Shalat Tahajud</option>
       <option value="Shalat Dhuha">Shalat Dhuha</option>
@@ -136,14 +151,30 @@
     <input type="hidden" name="latitude" id="latitude">
     <input type="hidden" name="longitude" id="longitude">
 
-    <label>Keterangan</label>
+    <label><i class="bi bi-chat-left-text-fill"></i> Keterangan</label>
     <textarea name="keterangan" placeholder="Isi jika tidak melakukan kegiatan ubudiyah"></textarea>
 
-    <button type="submit">Lanjut Upload Foto</button>
-    <a href="{{ url('/') }}" class="btn-home">Kembali</a>
+    <button type="submit" class="btn-submit">
+      <i class="bi bi-camera-fill"></i> Lanjut Upload Foto
+    </button>
+    <a href="{{ url('/') }}" class="btn-home">
+      <i class="bi bi-house-fill"></i> Kembali
+    </a>
   </form>
+  </div>
+</div>
 
-  <script>
+<script src="{{ asset('sw.js') }}"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").then(
+      (registration) => console.log("Service worker registered:", registration),
+      (error) => console.error("Service worker registration failed:", error)
+    );
+  }
+</script>
+
+<script>
     function fetchAlamat(lat, lon) {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`;
       fetch(url)

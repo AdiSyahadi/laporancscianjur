@@ -3,98 +3,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#059669">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <title>Form Pengambilan</title>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/pengambilan/style.css') }}">
 </head>
 <body>
-    <div class="container">
-        <h1>Form Pengambilan</h1>
+    <div class="app-container">
+        <div class="header">
+            <a href="{{ url('/') }}" class="back-button">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h1>Form Pengambilan</h1>
+            <div class="header-spacer"></div>
+        </div>
 
-        <!-- MODAL SUKSES -->
         @if(session('success'))
-            <div id="successModal" class="modal-success-overlay">
-                <div class="modal-success-box">
-                    <button onclick="document.getElementById('successModal').style.display='none'" class="modal-success-close">&times;</button>
-                    <h3 class="modal-success-title">Berhasil!</h3>
-                    <p class="modal-success-message">{{ session('success') }}</p>
-                    <div class="modal-success-actions">
-                        <a href="{{ url('/pengambilan') }}" class="btn-success">Input lagi</a>
-                        <a href="{{ url('/') }}" class="btn-secondary">Kembali</a>
-                    </div>
-                </div>
+        <div class="success-alert">
+            <div class="success-icon">
+                <i class="bi bi-check-circle-fill"></i>
             </div>
-            @endif
+            <div class="success-content">
+                <div class="success-title">Berhasil!</div>
+                <div class="success-message">{{ session('success') }}</div>
+            </div>
+        </div>
+        @endif
 
 
+        <div class="form-container">
             <form id="tokoForm" action="{{ route('pengambilan.store') }}" method="POST">
                 @csrf
                 <div class="form-group">
-                    <label for="tanggal">Tanggal:</label>
-                    <div class="input-icon">
-                        <input type="date" id="tanggal" name="tanggal" required>
-                    </div>
+                    <label for="tanggal">
+                        <i class="bi bi-calendar-event"></i>
+                        Tanggal
+                    </label>
+                    <input type="date" id="tanggal" name="tanggal" required>
                 </div>
                 <div class="form-group">
-                    <label for="nama_cs">Nama CS:</label>
-                    <div class="input-icon">
-                        <select id="nama_cs" name="nama_cs" required>
-                            <option value="" disabled selected>Pilih Nama CS</option>
-                            <option value="Topik">Topik</option>
-                            <option value="Fauzan">Fauzan</option>
-                            <option value="Nandi">Nandi</option>
-                            <option value="Reza">Reza</option>
-                        </select>
-                        <i class="fas fa-user"></i>
-                    </div>
+                    <label for="nama_cs">
+                        <i class="bi bi-person"></i>
+                        Nama CS
+                    </label>
+                    <select id="nama_cs" name="nama_cs" required>
+                        <option value="" disabled selected>Pilih Nama CS</option>
+                        <option value="Topik">Topik</option>
+                        <option value="Fauzan">Fauzan</option>
+                        <option value="Nandi">Nandi</option>
+                        <option value="Reza">Reza</option>
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label for="tim">Tim:</label>
-                    <div class="input-icon">
-                        <select id="tim" name="tim" required>
-                            <option value="" disabled selected>Pilih Tim</option>
-                            <option value="KENCLENG">KENCLENG</option>
-                        </select>
-                        <i class="fas fa-user"></i>
-                    </div>
+                    <label for="tim">
+                        <i class="bi bi-people"></i>
+                        Tim
+                    </label>
+                    <select id="tim" name="tim" required>
+                        <option value="" disabled selected>Pilih Tim</option>
+                        <option value="KENCLENG">KENCLENG</option>
+                    </select>
                 </div>
                 <!-- Optional: Input DID kalau mau manual, kalau otomatis lewat Controller, bagian ini bisa dihapus -->
                 
                 <div class="form-group">
-                    <label for="did">Nomor Kencleng:</label>
-                    <div class="input-icon">
-                        <input type="text" id="did" name="did" placeholder="Masukan nomor kencleng" required>
-                        <i class="fas fa-barcode"></i>
-                    </div>
+                    <label for="did">
+                        <i class="bi bi-upc-scan"></i>
+                        Nomor Kencleng
+                    </label>
+                    <input type="text" id="did" name="did" placeholder="Contoh: KNC001" required>
                 </div>
                 
                 <div class="form-group">
-                    <label for="nama_toko">Nama Toko:</label>
-                    <div class="input-icon">
-                        <input type="text" id="nama_toko" name="nama_toko" placeholder="Masukkan nama toko" required>
-                        <i class="fas fa-store"></i>
-                    </div>
+                    <label for="nama_toko">
+                        <i class="bi bi-shop"></i>
+                        Nama Toko
+                    </label>
+                    <input type="text" id="nama_toko" name="nama_toko" placeholder="Contoh: Toko Berkah" required>
                 </div>
                 <div class="form-group">
-                    <label for="nama_donatur">Nama Pemilik:</label>
-                    <div class="input-icon">
-                        <input type="text" id="nama_donatur" name="nama_donatur" placeholder="Masukkan nama donatur" required>
-                        <i class="fas fa-user-tie"></i>
-                    </div>
+                    <label for="nama_donatur">
+                        <i class="bi bi-person-badge"></i>
+                        Nama Pemilik
+                    </label>
+                    <input type="text" id="nama_donatur" name="nama_donatur" placeholder="Contoh: Ahmad Ridwan" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="jml_perolehan">Jumlah Perolehan:</label>
-                    <div class="input-icon">
-                        <input type="text" id="jml_perolehan" name="jml_perolehan" placeholder="Masukkan nilai perolehan" required>
-                        <i class="fas fa-coins"></i>
-                    </div>
+                    <label for="jml_perolehan">
+                        <i class="bi bi-cash-coin"></i>
+                        Jumlah Perolehan
+                    </label>
+                    <input type="text" id="jml_perolehan" name="jml_perolehan" placeholder="Contoh: 150000" required>
                 </div>
                <!-- <div class="form-group">
                     <label for="no_hp">No. HP:</label>
@@ -103,16 +109,24 @@
                         <i class="fas fa-phone"></i>
                     </div>
                 </div> -->
-                <button type="submit">Simpan</button>
-                <a href="{{ url('/') }}" class="btn-home">Kembali</a>
+                <button type="submit" class="btn-submit">
+                    <i class="bi bi-check-circle"></i>
+                    Simpan Data
+                </button>
             </form>
-            
+        </div>
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
-    <script src="{{ asset('js/pengambilan/script.js') }}"></script>
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('{{ asset('sw.js') }}').then(registration => {
+                console.log('Service Worker registered');
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+    </script>
     <script>
         // Fungsi untuk format ke rupiah
         function formatRupiah(angka, prefix = 'Rp ') {

@@ -18,7 +18,7 @@
         <form id="zakat-maal" class="tab-content active">
             <div class="form-group">
                 <label for="hargaemas-maal">Masukkan Harga Emas saat ini:</label>
-                <input type="text" id="hargaemas-maal" placeholder="Masukkan Harga Emas saat ini" oninput="formatInput(this)" required>
+                <input type="text" id="hargaemas-maal" placeholder="Contoh: 1500000" oninput="formatInput(this)" required>
             </div>
             <div class="form-group">
                 <label for="nisab-tahun-maal">Nisab Satu Tahun:</label>
@@ -28,23 +28,23 @@
             <!-- Form Input Harta Simpanan -->
             <div class="form-group">
                 <label for="a">a. Uang Tunai, Tabungan, Deposito atau sejenisnya</label>
-                <input type="text" id="a" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="a" placeholder="Contoh: 50000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="b">b. Saham atau surat-surat berharga lainnya</label>
-                <input type="text" id="b" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="b" placeholder="Contoh: 25000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="c">c. Real Estate (tidak termasuk rumah tinggal yang dipakai sekarang)</label>
-                <input type="text" id="c" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="c" placeholder="Contoh: 100000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="d">d. Emas, Perak atau sejenisnya</label>
-                <input type="text" id="d" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="d" placeholder="Contoh: 30000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="e">e. Mobil (lebih dari keperluan pekerjaan anggota keluarga)</label>
-                <input type="text" id="e" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="e" placeholder="Contoh: 150000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="f">f. Jumlah Harta Simpanan (A+B+C+D+E)</label>
@@ -52,7 +52,7 @@
             </div>
             <div class="form-group">
                 <label for="g">g. Hutang Pribadi yg jatuh tempo dalam tahun ini</label>
-                <input type="text" id="g" oninput="formatInput(this); updateHartaSimpananMaal();" required>
+                <input type="text" id="g" placeholder="Contoh: 10000000" oninput="formatInput(this); updateHartaSimpananMaal();" required>
             </div>
             <div class="form-group">
                 <label for="h">h. Harta simpanan kena zakat(F-G)</label>
@@ -66,11 +66,11 @@
         <form id="zakat-profesi" class="tab-content">
             <div class="form-group">
                 <label for="penghasilan-profesi">Penghasilan dalam 1 bulan:</label>
-                <input type="text" id="penghasilan-profesi" oninput="formatInput(this); updatePenghasilanBersihProfesi();" required>
+                <input type="text" id="penghasilan-profesi" placeholder="Contoh: 15000000" oninput="formatInput(this); updatePenghasilanBersihProfesi();" required>
             </div>
             <div class="form-group">
                 <label for="kebutuhan-profesi">Kebutuhan Pokok dalam 1 bulan:</label>
-                <input type="text" id="kebutuhan-profesi" oninput="formatInput(this); updatePenghasilanBersihProfesi();" required>
+                <input type="text" id="kebutuhan-profesi" placeholder="Contoh: 8000000" oninput="formatInput(this); updatePenghasilanBersihProfesi();" required>
             </div>
             <div class="form-group">
                 <label for="penghasilan-bersih-profesi">Penghasilan Bersih:</label>
@@ -78,7 +78,7 @@
             </div>
             <div class="form-group">
                 <label for="hargaemas-profesi">Masukkan Harga Emas saat ini:</label>
-                <input type="text" id="hargaemas-profesi" oninput="formatInput(this); updateNisab('profesi');" required>
+                <input type="text" id="hargaemas-profesi" placeholder="Contoh: 1500000" oninput="formatInput(this); updateNisab('profesi');" required>
             </div>
             <div class="form-group">
                 <label for="nisab-tahun-profesi">Nisab Satu Tahun:</label>

@@ -7,295 +7,507 @@
 
 body {
     font-family: 'Poppins', sans-serif;
-    background-color: #f4f4f9;
-    color: #333;
+    background-color: #f5f7fa;
+    color: #2d3748;
     font-size: 16px;
     line-height: 1.6;
-    margin-top: 20px;
-    margin-bottom: 20px;
+    min-height: 100vh;
 }
 
-.container {
-    max-width: 450px;
+.app-container {
+    max-width: 480px;
     margin: 0 auto;
-    background: #fff;
-    padding: 20px;
-    border-radius: 15px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    animation: fadeIn 0.8s ease-out;
+    background: #ffffff;
+    min-height: 100vh;
+}
+
+.header {
+    background: #ffffff;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.back-button {
+    color: #059669;
+    font-size: 1.5rem;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.back-button:hover {
+    background-color: #f0fdf4;
 }
 
 h1 {
+    flex: 1;
     text-align: center;
-    margin-bottom: 20px;
-    color: #333;
-    font-size: 24px;
+    margin: 0;
+    color: #059669;
+    font-size: 1.25rem;
     font-weight: 600;
 }
 
+.header-spacer {
+    width: 40px;
+}
+
+.header-spacer {
+    width: 40px;
+}
+
+.success-alert {
+    background: #f0fdf4;
+    border-left: 4px solid #059669;
+    padding: 1rem;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.success-icon {
+    color: #059669;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.success-content {
+    flex: 1;
+}
+
+.success-title {
+    font-weight: 600;
+    color: #059669;
+    margin-bottom: 0.25rem;
+}
+
+.success-message {
+    color: #4a5568;
+    font-size: 0.875rem;
+}
+
+.form-container {
+    background: #ffffff;
+    padding: 1.5rem;
+    margin: 0;
+}
+
 .form-group {
-    margin-bottom: 15px;
-    position: relative;
+    margin-bottom: 1.25rem;
 }
 
 label {
-    display: block;
-    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
     font-weight: 500;
-    color: #333;
+    color: #2d3748;
+    font-size: 0.875rem;
 }
 
-input[type="date"] {
-    position: relative;
-    padding: 14px;
-    border: 1px solid #e0e0e0;
-    border-radius: 15px;
-    font-size: 14px;
-    background-color: #f4f4f9;
-    transition: all 0.3s ease;
-    height: 48px;
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-      /* Ini yang kamu ubah */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23333' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
+label i {
+    color: #059669;
+    font-size: 1rem;
+}
 
-    /* Ubah jarak ikon ke kanan di sini */
-    background-position: right 10px center; /* ubah 10px ke 12px atau 15px sesuai kebutuhan */
-    background-size: 16px;
+h5 {
+    color: #059669;
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.5rem 0 1rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 input[type="text"],
-input[type="number"],
 input[type="date"],
-select {
+select,
+textarea {
     width: 100%;
-    padding: 14px 40px 14px 14px; /* Padding kanan disesuaikan untuk ikon */
-    border: 1px solid #e0e0e0;
-    border-radius: 15px;
-    font-size: 14px;
-    background-color: #f4f4f9;
-    transition: all 0.3s ease;
-    height: 48px; /* Fixed height for consistency */
+    padding: 0.875rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    background-color: #ffffff;
+    transition: all 0.2s;
+    color: #2d3748;
+    font-family: 'Poppins', sans-serif;
 }
 
-/* Hide default date picker icon */
-/* input[type="date"]::-webkit-calendar-picker-indicator {
-    display: none;
-} */
-
 input:focus,
-select:focus {
-    border-color: #00bfa5;
-    box-shadow: 0 0 8px rgba(0, 191, 165, 0.5);
+select:focus,
+textarea:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5,150,105,0.1);
     outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #a0aec0;
+}
+
+input[readonly] {
+    background-color: #f7fafc;
+    color: #4a5568;
 }
 
 select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23333'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 15px center;
-    background-size: 12px;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem;
+    padding-right: 2.5rem;
 }
 
-.input-icon {
-    position: relative;
+textarea {
+    resize: vertical;
+    min-height: 80px;
 }
 
-.input-icon i {
-    position: absolute;
-    right: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #aaa;
-    font-size: 16px;
-    pointer-events: none;
-    line-height: 1;
-    height: 100%;
-    display: flex;
-    align-items: center;
+/* Photo Options */
+.photo-options {
+    background: #f7fafc;
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1rem 0;
 }
 
-.map {
-    height: 300px;
-    margin-top: 10px;
-    margin-bottom: 5px;
-    border: 1px solid #e0e0e0;
-    border-radius: 15px;
-    position: relative;
+.photo-method-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
 }
 
-/* Styling for the search box in the map */
-.leaflet-control-geocoder-form input {
-    width: 100%;
-    padding: 10px 10px 10px 40px; /* Space for the search icon */
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
-    font-size: 14px;
-    background-color: #f4f4f9;
-    transition: all 0.3s ease;
-    box-shadow: none !important; /* Remove default shadow */
-    outline: none !important; /* Remove default focus outline */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23aaa'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5c0-3.59-2.91-6.5-6.5-6.5S3 5.91 3 9.5s2.91 6.5 6.5 6.5c1.61 0 3.07-.58 4.23-1.54l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: 15px center;
-    background-size: 16px;
-}
-
-.leaflet-control-geocoder-form input:focus {
-    border-color: #00bfa5;
-    box-shadow: 0 0 8px rgba(0, 191, 165, 0.5);
-}
-
-.leaflet-control-geocoder-form {
-    margin: 20px; /* Add space around the search box */
-    border-radius: 8px; /* Rounded corners */
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Soft shadow */
-}
-
-.leaflet-control-geocoder-alternatives {
-    background-color: #fff;
-    border: 5px solid #e0e0e0;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    max-height: 200px;
-    overflow-y: auto;
-    margin-top: 10px; /* Space between map and results */
-}
-
-.leaflet-control-geocoder-alternative {
-    padding: 10px;
-    font-size: 14px;
+.photo-method-buttons .method-btn {
+    padding: 0.875rem;
+    border: 2px solid #e2e8f0;
+    background: white;
+    border-radius: 8px;
     cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.leaflet-control-geocoder-alternative:hover {
-    background-color: #e0f7fa;
-    transform: scale(1.02);
-}
-
-button {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(90deg, #00bfa5, #00a897);
-    color: white;
-    border: none;
-    border-radius: 25px;
-    font-size: 16px;
-    cursor: pointer;
-    transition: transform 0.3s ease;
-    margin-top: 20px;
-}
-
-button:hover {
-    transform: scale(1.05);
-}
-
-a.btn-home {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(90deg, #ffda0b, #f4a402);
-    color: white;
     text-align: center;
-    border: none;
-    border-radius: 25px;
-    font-size: 16px;
-    cursor: pointer;
-    text-decoration: none;
-    transition: transform 0.3s ease;
-    margin-top: 20px;
-}
-
-a.btn-home:hover {
-    transform: scale(1.05);
-}
-
-
-/* Modal Success Styles */
-.modal-success-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
+    transition: all 0.2s;
+    font-size: 0.875rem;
+    color: #4a5568;
+    font-weight: 500;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    z-index: 1000;
+    gap: 0.5rem;
 }
 
-.modal-success-box {
-    background: #ffffff;
-    padding: 25px 30px;
-    border-radius: 10px;
-    max-width: 400px;
-    width: 90%;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
-    position: relative;
-    text-align: center;
+.photo-method-buttons .method-btn i {
+    font-size: 1.75rem;
+    color: #059669 !important;
+    transition: color 0.2s;
 }
 
-.modal-success-close {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: transparent;
-    border: none;
-    font-size: 20px;
-    cursor: pointer;
-    color: #aaa;
-}
-
-.modal-success-title {
-    color: #28a745;
-    margin-bottom: 10px;
-}
-
-.modal-success-message {
-    margin-bottom: 20px;
-}
-
-.modal-success-actions {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-}
-
-.btn-success {
-    background-color: #28a745;
-    color: white;
-    padding: 8px 16px;
-    border-radius: 5px;
-    text-decoration: none;
+.photo-method-buttons .method-btn span {
+    color: #4a5568;
     font-weight: 500;
 }
 
-.btn-secondary {
-    background-color: #6c757d;
+.photo-method-buttons .method-btn.active {
+    background: #059669;
     color: white;
-    padding: 8px 16px;
-    border-radius: 5px;
-    text-decoration: none;
+    border-color: #059669;
 }
 
-/* Animation */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-20px);
-    }
-    to {
+.photo-method-buttons .method-btn.active i {
+    color: white !important;
+}
+
+.photo-method-buttons .method-btn.active span {
+    color: white !important;
+}
+
+.photo-method-buttons .method-btn:hover {
+    border-color: #059669;
+    background: #f0fdf4;
+}
+
+.photo-method-buttons .method-btn.active:hover {
+    background: #047857;
+    border-color: #047857;
+}
+
+.camera-section,
+.upload-section {
+    display: none;
+}
+
+.camera-section.active,
+.upload-section.active {
+    display: block;
+}
+
+#cameraSelect {
+    margin-bottom: 1rem;
+}
+
+video {
+    transform: scaleX(-1);
+}
+
+video, #preview {
+    width: 100%;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    border: 2px solid #e2e8f0;
+    max-height: 300px;
+    object-fit: cover;
+    background: #000;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.upload-area {
+    border: 2px dashed #059669;
+    border-radius: 8px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: #f0fdf4;
+}
+
+.upload-area:hover {
+    background: #dcfce7;
+    border-color: #047857;
+}
+
+.upload-area.dragover {
+    background: #dcfce7;
+    border-color: #047857;
+    transform: scale(1.02);
+}
+
+.upload-icon {
+    font-size: 3rem;
+    color: #059669;
+    margin-bottom: 1rem;
+}
+
+.upload-text {
+    color: #059669;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.upload-subtext {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+#fileInput {
+    display: none;
+}
+
+.preview-container {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+}
+
+.remove-photo {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: rgba(239, 68, 68, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.remove-photo:hover {
+    background: #dc2626;
+    transform: scale(1.1);
+}
+
+/* Map */
+.map {
+    height: 300px;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    border: 2px solid #e2e8f0;
+}
+
+.search-location {
+    position: relative;
+    margin-bottom: 0.75rem;
+}
+
+.search-location input {
+    width: 100%;
+    padding: 0.875rem 0.875rem 0.875rem 2.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    background: white;
+    transition: all 0.2s;
+}
+
+.search-location i {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #059669;
+    font-size: 1rem;
+}
+
+.search-location input:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5,150,105,0.1);
+    outline: none;
+}
+
+.loading {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #e2e8f0;
+    border-top: 2px solid #059669;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    position: absolute;
+    right: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+@keyframes spin {
+    0% { transform: translateY(-50%) rotate(0deg); }
+    100% { transform: translateY(-50%) rotate(360deg); }
+}
+
+.location-tracking {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: #f0fdf4;
+    border-radius: 8px;
+    color: #059669;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+.location-dot {
+    width: 8px;
+    height: 8px;
+    background: #059669;
+    border-radius: 50%;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
         opacity: 1;
-        transform: translateY(0);
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.5;
+        transform: scale(1.2);
     }
 }
 
-/* Responsive Design */
+/* Buttons */
+button[type="button"] {
+    width: 100%;
+    padding: 0.875rem;
+    background-color: #059669;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+button[type="button"]:hover {
+    background-color: #047857;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(5,150,105,0.2);
+}
+
+button[type="button"]:active {
+    transform: translateY(0);
+}
+
+#useCurrentLocation {
+    width: auto;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+.btn-submit {
+    width: 100%;
+    padding: 0.875rem;
+    background-color: #059669;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.btn-submit:hover {
+    background-color: #047857;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(5,150,105,0.2);
+}
+
+.btn-submit:active {
+    transform: translateY(0);
+}
+
+/* Responsive */
 @media (max-width: 480px) {
-    .container {
-        padding: 15px;
+    .form-container {
+        padding: 1rem;
+    }
+    
+    .photo-options {
+        padding: 0.75rem;
     }
 }
