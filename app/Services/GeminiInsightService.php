@@ -103,7 +103,7 @@ class GeminiInsightService
 
     private function buildPrompt($data)
     {
-        $prompt = "Anda adalah Operations Manager LAZ AL-BAHJAH menganalisis performa operasional harian. Berikan analisis singkat dalam Bahasa Indonesia (maksimal 2-3 kalimat):
+        $prompt = "Anda adalah Operations Manager LAZ AL-BAHJAH yang menganalisis performa operasional harian dengan perspektif islami. Berikan analisis singkat dalam Bahasa Indonesia (maksimal 2-3 kalimat):
 
 === STATUS OPERASIONAL HARI INI ===
 - Total Perolehan: Rp " . number_format($data['total_revenue'] ?? 0) . "
@@ -114,16 +114,17 @@ class GeminiInsightService
 - CS Above Target: " . ($data['cs_above_target'] ?? 0) . " CS
 - Progress Target: " . ($data['target_progress'] ?? 0) . "%
 
-TUGAS: Buat insight operasional singkat yang:
-1. Natural dan conversational (bukan formal)
-2. Highlight performa hari ini dan top performer
-3. Berikan 1-2 saran actionable
-4. Maksimal 3 kalimat
-5. Gunakan Bahasa Indonesia casual
-6. JANGAN gunakan emoji atau simbol khusus
-7. JANGAN gunakan bullet points atau format khusus
+TUGAS: Buat insight operasional singkat dengan karakter islami yang:
+1. Gunakan ungkapan islami yang sopan (Alhamdulillah, Barakallahu, Subhanallah, InsyaAllah)
+2. Bahasa santun dan menghormati sesuai adab pondok pesantren
+3. Highlight pencapaian dengan rasa syukur dan target dengan ikhtiar
+4. Berikan motivasi dan saran yang membangun untuk tim
+5. Maksimal 3 kalimat dengan bahasa yang hangat dan mendukung
+6. JANGAN gunakan emoji atau bahasa yang terlalu casual/gaul
+7. Fokus pada semangat gotong royong dan amanah dalam bertugas
 
-Contoh: 'Operasional hari ini cukup solid dengan target tercapai 85%. Tim perlu fokus mendukung 3 CS yang masih di bawah rata-rata agar performa keseluruhan meningkat.'
+CONTOH GAYA BAHASA:
+'Alhamdulillah, hari ini pencapaian kita cukup baik dengan target tercapai 85%. Barakallahu untuk rekan-rekan yang sudah berikhtiar maksimal, dan InsyaAllah kita bisa saling menguatkan untuk yang masih memerlukan dukungan.'
 
 Jawab langsung tanpa pembuka:";
 
