@@ -235,11 +235,11 @@
       @if ($errors->any())
         <div class="error-alert">
           <i class="bi bi-exclamation-triangle-fill"></i>
-          <span>{{ $errors->first() }}</span>
+          <span id="errorMessage">{{ $errors->first() }}</span>
         </div>
       @endif
 
-      <form method="POST" action="{{ route('login.post') }}">
+      <form method="POST" action="{{ route('login.post') }}" id="loginForm">
         @csrf
         
         <div class="form-group">
@@ -253,7 +253,10 @@
           <label class="form-label" for="password">
             <i class="bi bi-lock"></i> Password
           </label>
-          <input type="password" name="password" id="password" class="form-input" required placeholder="Masukkan password" />
+          <input type="password" name="password" id="password" class="form-input" required placeholder="Minimal 8 karakter" minlength="8" />
+          @error('password')
+            <small style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem; display: block;">{{ $message }}</small>
+          @enderror
         </div>
 
         <div class="remember-section">
@@ -261,11 +264,108 @@
           <label for="remember">Ingat saya</label>
         </div>
 
-        <button type="submit" class="btn-login">
-          <i class="bi bi-box-arrow-in-right"></i> Masuk
+        <button type="submit" class="btn-login" id="loginBtn">
+          <i class="bi bi-box-arrow-in-right"></i> <span id="btnText">Masuk</span>
         </button>
       </form>
     </div>
   </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const btnText = document.getElementById('btnText');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const errorMessage = document.getElementById('errorMessage')?.textContent || '';
+    
+    // Disable form
+    function disableForm() {
+      emailInput.disabled = true;
+      passwordInput.disabled = true;
+      loginBtn.disabled = true;
+      loginBtn.style.opacity = '0.5';
+      loginBtn.style.cursor = 'not-allowed';
+    }
+    
+    // Enable form
+    function enableForm() {
+      emailInput.disabled = false;
+      passwordInput.disabled = false;
+      loginBtn.disabled = false;
+      loginBtn.style.opacity = '1';
+      loginBtn.style.cursor = 'pointer';
+      btnText.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> <span>Masuk</span>';
+    }
+    
+    // Update countdown
+    function updateCountdown(lockoutEnd, lockoutKey) {
+      const now = Date.now();
+      const remaining = Math.max(0, Math.ceil((lockoutEnd - now) / 1000));
+      
+      if (remaining > 0) {
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        btnText.innerHTML = `<i class="bi bi-lock-fill"></i> Tunggu ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        disableForm();
+        setTimeout(() => updateCountdown(lockoutEnd, lockoutKey), 1000);
+      } else {
+        localStorage.removeItem(lockoutKey);
+        enableForm();
+      }
+    }
+    
+    // Check lockout on page load
+    function checkLockout() {
+      // Check all possible lockout keys in localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('login_lockout_')) {
+          const lockoutEnd = parseInt(localStorage.getItem(key));
+          const now = Date.now();
+          
+          if (lockoutEnd > now) {
+            // Still locked out
+            updateCountdown(lockoutEnd, key);
+            return true;
+          } else {
+            // Expired lockout, remove it
+            localStorage.removeItem(key);
+          }
+        }
+      }
+      return false;
+    }
+    
+    // Check immediately on page load
+    checkLockout();
+    
+    // Handle new lockout from server error
+    if (errorMessage.includes('Terlalu banyak percobaan login')) {
+      const minutesMatch = errorMessage.match(/(\d+)\s*menit/);
+      const minutes = minutesMatch ? parseInt(minutesMatch[1]) : 5;
+      const lockoutSeconds = minutes * 60;
+      
+      const lockoutKey = 'login_lockout_' + (emailInput.value || 'unknown');
+      let lockoutEnd = localStorage.getItem(lockoutKey);
+      
+      if (!lockoutEnd) {
+        lockoutEnd = Date.now() + (lockoutSeconds * 1000);
+        localStorage.setItem(lockoutKey, lockoutEnd);
+      } else {
+        lockoutEnd = parseInt(lockoutEnd);
+      }
+      
+      updateCountdown(lockoutEnd, lockoutKey);
+    }
+    
+    // Prevent form submission when disabled
+    loginForm.addEventListener('submit', function(e) {
+      if (loginBtn.disabled) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  </script>
 </body>
 </html>
