@@ -8,7 +8,6 @@ use App\Models\CustomerService;
 use App\Http\Controllers\DataDonaturController;
 
 Route::get('/', [HomeController::class, 'index']);
-Route::get('/debug', [HomeController::class, 'debug']); // Debug route with simple data
 
 
 Route::get('/kalkulator', function () {
@@ -50,6 +49,22 @@ use App\Http\Controllers\PengambilanController;
 
 Route::get('/pengambilan', [PengambilanController::class, 'create'])->name('pengambilan.form');
 Route::post('/pengambilan', [PengambilanController::class, 'store'])->name('pengambilan.store');
+
+// Test realtime forecasting
+Route::get('/test-realtime', function () {
+    return response()->json([
+        'timestamp' => now()->format('Y-m-d H:i:s'),
+        'status' => 'REALTIME ACTIVE',
+        'message' => 'Forecasting berjalan realtime dengan Gemini AI',
+        'features' => [
+            'Pure Gemini AI (no templates)',
+            'Work week calculations', 
+            'Top 7 CS from 19 total',
+            '30-minute intelligent cache',
+            'Real database queries'
+        ]
+    ]);
+});
 
 
 

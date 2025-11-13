@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use App\Services\GeminiInsightService;
+use App\Services\ForecastingDataService;
 
 class HomeController extends Controller
 {
@@ -118,6 +119,31 @@ class HomeController extends Controller
             }
         }
 
+        // ADDITIVE: Generate Forecasting Insights
+        $forecasting_insight = '';
+        $forecasting_summary = [];
+        try {
+            $forecastingService = new ForecastingDataService();
+            $forecastingData = $forecastingService->gatherForecastingData(7);
+            $forecasting_insight = $geminiService->generateForecastingInsight($forecastingData);
+            
+            // Extract summary data untuk display di card
+            $forecasting_summary = [
+                'total_cs_7day' => $forecastingData['summary_metrics']['active_cs_count'],
+                'avg_daily_7day' => $forecastingData['summary_metrics']['avg_daily_revenue'], 
+                'growth_7day' => $forecastingData['summary_metrics']['growth_rate'],
+                'confidence_level' => 85 // Default confidence
+            ];
+        } catch (\Exception $e) {
+            $forecasting_insight = "Sedang mengumpulkan data historis untuk analisis prediktif. Insights forecasting akan tersedia setelah minimal 3 hari data operasional.";
+            $forecasting_summary = [
+                'total_cs_7day' => $jumlah_csAktif,
+                'avg_daily_7day' => 0,
+                'growth_7day' => 0,
+                'confidence_level' => 0
+            ];
+        }
+
         return view('index', compact(
             'csPerformances',
             'total_donasi',
@@ -132,17 +158,11 @@ class HomeController extends Controller
             'target_progress',
             'total_target_harian',
             // ADDITIVE: AI-generated insight
-            'ai_insight'
+            'ai_insight',
+            // ADDITIVE: Forecasting insights
+            'forecasting_insight',
+            // ADDITIVE: Forecasting summary data
+            'forecasting_summary'
         ));
-    }
-    
-    // Debug method
-    public function debug()
-    {
-        return view('debug', [
-            'total_donasi' => 1000000,
-            'trend_percentage' => 15.5,
-            'top_cs' => (object)['nama_cs' => 'John Doe']
-        ]);
     }
 }
