@@ -1,4 +1,7 @@
+console.log('📜 script3.js: START loading');
+
 function toggleCS() {
+  console.log('🔄 toggleCS: Function called');
   const allItems = document.querySelectorAll('.cs-item');
   const btn = document.getElementById("toggleCsButton");
 
@@ -50,11 +53,14 @@ function startSlider() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  console.log('📄 script3.js: DOMContentLoaded event fired');
   document.querySelector('.slide')?.classList.add('active');
   startSlider();
+  console.log('🎬 script3.js: Slider started');
   
   // ADDITIVE: Initialize insight cards functionality - tidak hapus logic lama
   initializeInsightCards();
+  console.log('💡 script3.js: Insight cards initialized');
 });
 
 // ADDITIVE: Smooth scrolling dan snap untuk insight cards
@@ -112,3 +118,5 @@ function initializeInsightCards() {
     insightScroll.dispatchEvent(event);
   });
 }
+
+console.log('✅ script3.js: COMPLETE - All functions defined');

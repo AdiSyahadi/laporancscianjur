@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#007bff"/>
   <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
   <link rel="manifest" href="{{ asset('/manifest.json') }}">
+  <!-- CSRF Token -->
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>SATU DATA LAZ AL-BAHJAH</title>
 
   <!-- CSS -->
@@ -16,7 +18,10 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"> 
 
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"> 
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  
+  <!-- Performance Debug Script -->
+  <script src="{{ asset('js/debug-performance.js') }}"></script>
 </head>
 <body>
   <!-- Tombol Install -->
@@ -24,11 +29,27 @@
     Install App
 </button>
   <div class="app-container">
-    <header>
-      <p class="greeting">SATU DATA</p>
-      <h1 class="location">LAZ AL-BAHJAH BARAT</h1>
-      <div class="search-box">
-        <input type="text" placeholder="Mencari sesuatu?" />
+    <header class="main-header">
+      <div class="header-content">
+        <div class="brand-section">
+          <h1 class="app-title">LAZ AL-BAHJAH</h1>
+          <p class="app-subtitle">Wilayah Barat</p>
+        </div>
+        <div class="user-section">
+          @auth
+            <button type="button" class="user-profile-btn" id="userProfileBtn" 
+              data-perolehan="{{ number_format($total_donasi, 0, ',', '.') }}"
+              data-donatur="{{ $jumlah_donatur }}"
+              data-name="{{ auth()->user()->name }}"
+              data-email="{{ auth()->user()->email }}">
+              <i class="bi bi-person-circle"></i>
+            </button>
+          @else
+            <a href="{{ route('login') }}" class="user-profile-btn">
+              <i class="bi bi-person-circle"></i>
+            </a>
+          @endauth
+        </div>
       </div>
     </header>
 
@@ -124,42 +145,73 @@
     </section>
 
     <section class="services-grid">
-  <!-- Form Penyebaran -->
+  <!-- Row 1 -->
   <a href="{{ url('/penyebaran') }}" class="service">
-    <i class="bi bi-building"></i><span>Penyebaran Kencleng</span>
+    <i class="bi bi-building"></i>
+    <span>Penyebaran</span>
   </a>
 
-  <!-- Form Pengambilan -->
   <a href="{{ url('/pengambilan') }}" class="service">
-    <i class="bi bi-truck"></i><span>Pengambilan Kencleng</span>
+    <i class="bi bi-truck"></i>
+    <span>Pengambilan</span>
   </a>
 
-  <!-- Laporan CRM -->
   <a href="{{ url('/crm') }}" class="service">
-    <i class="bi bi-clipboard-data"></i><span>Laporan CS CRM</span>
+    <i class="bi bi-clipboard-data"></i>
+    <span>CRM</span>
   </a>
 
-  <!-- Kalkulator Zakat -->
-  <a href="{{ url('/kalkulator') }}" class="service">
-    <i class="bi bi-calculator"></i><span>Kalkulator Zakat</span>
-  </a>
-
-  <!-- Absensi Harian CS -->
-  <a href="{{ url('/absen-cs') }}" class="service">
-    <i class="bi bi-clock-history"></i><span>Absensi Harian</span>
-  </a>
-
-  <!-- Absensi Ubudiyah -->
-  <a href="{{ url('/kehadiran') }}" class="service">
-    <i class="bi bi-moon-stars"></i><span>Absensi Ubudiyah</span>
-  </a>
-
-  <!-- Partnership -->
   <a href="{{ url('/partnership') }}" class="service">
     <i class="bi bi-people-fill"></i>
     <span>Partnership</span>
   </a>
+
+  <!-- Row 2 -->
+  <a href="{{ url('/kalkulator') }}" class="service">
+    <i class="bi bi-calculator"></i>
+    <span>Kalkulator</span>
+  </a>
+
+  <a href="{{ url('/absen-cs') }}" class="service">
+    <i class="bi bi-clock-history"></i>
+    <span>Absensi</span>
+  </a>
+
+  <a href="{{ url('/kehadiran') }}" class="service">
+    <i class="bi bi-moon-stars"></i>
+    <span>Ubudiyah</span>
+  </a>
+
+  <button type="button" class="service" id="moreMenuBtn">
+    <i class="bi bi-grid-3x3-gap"></i>
+    <span>More</span>
+  </button>
 </section>
+
+    <!-- More Menu Bottom Sheet -->
+    <div class="more-menu-overlay" id="moreMenuOverlay"></div>
+    <div class="more-menu-sheet" id="moreMenuSheet">
+      <div class="more-menu-header">
+        <h3>Menu Lainnya</h3>
+        <button type="button" class="close-more-menu" id="closeMoreMenu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="more-menu-content">
+        <a href="#" class="more-menu-item">
+          <i class="bi bi-gear"></i>
+          <span>Pengaturan</span>
+        </a>
+        <a href="#" class="more-menu-item">
+          <i class="bi bi-question-circle"></i>
+          <span>Bantuan</span>
+        </a>
+        <a href="#" class="more-menu-item">
+          <i class="bi bi-info-circle"></i>
+          <span>Tentang Aplikasi</span>
+        </a>
+      </div>
+    </div>
 
     <section class="promo-banner">
   <div class="slider" id="slider">
@@ -340,8 +392,11 @@
       </div>
 
     <script>
+    console.log('📦 Loading CS Modal script...');
     // Simpan data CS ke JS agar bisa diakses saat klik
     const csData = @json($csPerformances);
+    console.log('📊 CS Data loaded:', csData.length, 'items');
+    console.log('💾 CS Data size:', JSON.stringify(csData).length, 'bytes');
 
     function showCsModal(csId) {
       const cs = csData.find(item => item.id == csId);
@@ -374,8 +429,8 @@
     function closeCsModal() {
       document.getElementById('csModal').style.display = 'none';
     }
+    console.log('✅ CS Modal script loaded');
     </script>
-    </section>
 
     <nav class="menu-bar">
       <div class="menu-item active">
@@ -394,9 +449,70 @@
   </div>
 
   <!-- JS -->
+  <script>
+    console.log('📦 Loading script3.js...');
+  </script>
   <script src="{{ asset('js/script3.js') }}"></script>
-  <script src="https://unpkg.com/html5-qrcode"  type="text/javascript"></script>
-  <!-- PWA JS -->
+  <script>
+    console.log('✅ script3.js loaded');
+    console.log('📦 Loading html5-qrcode...');
+  </script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script>
+    console.log('✅ html5-qrcode loaded');
+  </script>
+  
+  <!-- More Menu Bottom Sheet Script -->
+  <script>
+    console.log('📦 Loading More Menu script...');
+    (function() {
+      const moreBtn = document.getElementById('moreMenuBtn');
+      const overlay = document.getElementById('moreMenuOverlay');
+      const sheet = document.getElementById('moreMenuSheet');
+      const closeBtn = document.getElementById('closeMoreMenu');
+
+      function openMoreMenu() {
+        overlay.classList.add('active');
+        sheet.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeMoreMenu() {
+        overlay.classList.remove('active');
+        sheet.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+
+      if (moreBtn) {
+        moreBtn.addEventListener('click', openMoreMenu);
+      }
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeMoreMenu);
+      }
+
+      if (overlay) {
+        overlay.addEventListener('click', closeMoreMenu);
+      }
+
+      // Close on ESC key
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          closeMoreMenu();
+        }
+      });
+      console.log('✅ More Menu script loaded');
+    })();
+  </script>
+
+  <!-- User Profile Script -->
+  <script>
+    console.log('📦 Loading user-profile.js...');
+  </script>
+  <script src="{{ asset('js/user-profile.js') }}" defer></script>
+  
+  <!-- PWA JS - DISABLED FOR DEBUGGING -->
+  <!--
   <script src="{{ asset('/sw.js') }}"></script>
   <script>
       if ("serviceWorker" in navigator) {
@@ -411,6 +527,19 @@
       } else {
           console.error("Service workers are not supported.");
       }
+  </script>
+  -->
+  
+  <!-- Unregister existing service worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+          console.log('Service Worker unregistered:', registration);
+        }
+      });
+    }
   </script>
   <script>
     let deferredPrompt;
