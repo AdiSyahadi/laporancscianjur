@@ -458,7 +458,7 @@
   <div class="chat-wrapper" style="display: flex; flex-direction: column; height: 100%; min-height: 100vh; max-width: 100%;">
     <!-- Header -->
     <div class="chat-header">
-      <button class="back-btn" onclick="window.location.href='{{ url('/index') }}'">
+      <button class="back-btn" onclick="window.location.href='{{ route('home') }}'">
         <i class="bi bi-arrow-left"></i>
       </button>
       <div class="header-info">
