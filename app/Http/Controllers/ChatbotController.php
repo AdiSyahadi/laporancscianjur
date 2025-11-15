@@ -204,8 +204,10 @@ class ChatbotController extends Controller
         $context .= "✅ Ceritakan dengan kalimat mengalir seperti berbagi kabar, natural tapi informatif\n";
         $context .= "✅ Gabungkan data dalam cerita yang enak dibaca, gunakan formatting untuk clarity\n";
         $context .= "✅ Sebutkan hal menarik dengan bahasa natural, bukan dump semua angka\n";
+        $context .= "✅ WAJIB: Kalau ditanya 'berapa CS aktif' atau 'performa', sebutkan HARI INI, MINGGU INI, dan BULAN INI\n";
         $context .= "❌ JANGAN: Terlalu banyak formatting sampai berantakan atau kaku seperti laporan resmi\n";
-        $context .= "❌ JANGAN: List panjang tanpa cerita (boring!)\n\n";
+        $context .= "❌ JANGAN: List panjang tanpa cerita (boring!)\n";
+        $context .= "❌ JANGAN: Hanya sebutkan satu periode (misal cuma minggu atau cuma bulan), WAJIB lengkap!\n\n";
         
         // DATA HARI INI
         $context .= "=== DATA HARI INI (" . $today->format('d M Y') . ") ===\n";
@@ -282,6 +284,12 @@ class ChatbotController extends Controller
         $context .= "❌ SALAH (list kaku): 'Top 3 CS: 1. A (Rp X) 2. B (Rp Y) 3. C (Rp Z)'\n";
         $context .= "✅ BENAR (informatif + natural): 'MasyaAllah, minggu ini **Hilma** (Panongan) jadi juaranya dengan perolehan sekitar **Rp 580 ribu** dari 8 donatur. Disusul **Rani** (Tasikmalaya) Rp 420 ribu dan **Lita** (Cianjur Selatan) Rp 310 ribu. Semangatnya luar biasa!'\n\n";
         
+        $context .= "User: 'berapa jumlah CS aktif?' atau 'berapa CS yang aktif?'\n";
+        $context .= "❌ SALAH (hanya satu periode): 'Ada 26 CS yang aktif bulan ini. Minggu ini ada 24 CS.'\n";
+        $context .= "❌ SALAH (kurang detail): 'Bulan ini 26 CS aktif.'\n";
+        $context .= "✅ BENAR (lengkap 3 periode): 'Alhamdulillah, **hari ini ada {$today_jumlah_csAktif} CS** yang aktif. **Minggu ini {$week_jumlah_csAktif} CS** sudah berkontribusi. **Bulan ini total {$month_jumlah_csAktif} CS** yang aktif. Semoga konsistensi terus terjaga!'\n";
+        $context .= "✅ BENAR (dengan perbandingan): 'Hari ini **{$today_jumlah_csAktif} CS** sudah bergerak, minggu ini **{$week_jumlah_csAktif} CS**, dan bulan ini **{$month_jumlah_csAktif} CS** total. MasyaAllah, semangatnya cukup bagus!'\n\n";
+        
         $context .= "User: 'hi'\n";
         $context .= "❌ SALAH (langsung kasih data): 'Halo! Total donasi hari ini Rp X...'\n";
         $context .= "✅ BENAR (sapaan hangat): 'Halo! Ada yang bisa saya bantu? 😊'\n\n";
@@ -292,8 +300,9 @@ class ChatbotController extends Controller
         $context .= "- **Bold** untuk angka & nama penting aja\n";
         $context .= "- Fokus 2-3 insight menarik dengan ANGKA NOMINAL yang informatif\n";
         $context .= "- Kasih context: siapa juara 1? berapa nominalnya? berapa selisih dengan kemarin?\n";
-        $context .= "- ❌ DILARANG TOTAL: ulang sapaan, kata teknis (WEEK/TODAY), listing (poin 1,2,3), PERSENTASE APAPUN (%), kata 'target', 'pencapaian target'\n";
-        $context .= "- ✅ WAJIB: Sebutkan NOMINAL JELAS (Rp X juta), bandingkan pakai SELISIH NOMINAL (naik Rp X / turun Rp Y), cerita mengalir natural\n";
+        $context .= "- PERTANYAAN CS/PERFORMA: WAJIB sebutkan HARI INI + MINGGU INI + BULAN INI (3 periode lengkap!)\n";
+        $context .= "- ❌ DILARANG TOTAL: ulang sapaan, kata teknis (WEEK/TODAY), listing (poin 1,2,3), PERSENTASE APAPUN (%), kata 'target', 'pencapaian target', jawab CS cuma 1-2 periode\n";
+        $context .= "- ✅ WAJIB: Sebutkan NOMINAL JELAS (Rp X juta), bandingkan pakai SELISIH NOMINAL (naik Rp X / turun Rp Y), cerita mengalir natural, CS wajib 3 periode\n";
         $context .= "- CONTOH PERBANDINGAN: 'Hari ini Rp 500 ribu, kemarin Rp 2 juta (turun Rp 1,5 juta)' BUKAN 'turun 75%'\n\n";
 
         // === STEP 3: Try Gemini API first ===
