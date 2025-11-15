@@ -27,35 +27,6 @@
           <h1 class="location">Partnership</h1>
         </div>
       </div>
-      
-      {{-- User identity chip --}}
-      @auth
-        <div class="user-chip" id="userChip">
-          <button type="button" class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false">
-            <span class="user-avatar"><i class="bi bi-person-circle"></i></span>
-            <span class="user-name">{{ Str::limit(Auth::user()->name, 16) }}</span>
-            <i class="bi bi-caret-down-fill user-caret"></i>
-          </button>
-
-          <div class="user-dropdown" id="userDropdown" role="menu" aria-hidden="true">
-            <div class="user-dropdown-inner">
-            <div class="user-info">
-              <div class="avatar-large"><i class="bi bi-person-circle"></i></div>
-              <div class="user-meta">
-                <div class="user-fullname">{{ Auth::user()->name }}</div>
-                <div class="user-email">{{ Auth::user()->email }}</div>
-              </div>
-            </div>
-            <div class="user-actions">
-              <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="btn-logout">Logout</button>
-              </form>
-            </div>
-          </div>
-          </div>
-        </div>
-      @endauth
     </header>
 
     <!-- Alert Messages -->
@@ -218,43 +189,6 @@
 
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script>
-    // User dropdown functionality (sama seperti index)
-    (function () {
-      function initUserDropdown() {
-        const userBtn = document.getElementById('userBtn');
-        const userDropdown = document.getElementById('userDropdown');
-        const userChip = document.getElementById('userChip');
-
-        if (!userBtn || !userDropdown) return;
-
-        userBtn.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          const isShown = userDropdown.classList.toggle('show');
-          userBtn.setAttribute('aria-expanded', isShown ? 'true' : 'false');
-        });
-
-        document.addEventListener('click', function (ev) {
-          if (!userChip || !userChip.contains(ev.target)) {
-            userDropdown.classList.remove('show');
-            userBtn && userBtn.setAttribute('aria-expanded', 'false');
-          }
-        });
-
-        document.addEventListener('keydown', function (ev) {
-          if (ev.key === 'Escape') {
-            userDropdown.classList.remove('show');
-            userBtn && userBtn.setAttribute('aria-expanded', 'false');
-          }
-        });
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initUserDropdown);
-      } else {
-        initUserDropdown();
-      }
-    })();
-
     // Format ribuan untuk input jml_perolehan
     const jmlPerolehanInput = document.getElementById('jml_perolehan');
     
