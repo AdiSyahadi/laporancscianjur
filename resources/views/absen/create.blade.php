@@ -7,10 +7,10 @@
     <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
     <link rel="manifest" href="{{ asset('/manifest.json') }}">
     <title>Absen CS</title>
-    <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/style2.css') }}?v={{ time() }}" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
    <style>
     body { background: #f5f7fa; }
     
@@ -35,6 +35,8 @@
       padding: 1.5rem 1rem;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      max-width: 100%;
+      margin: 0 auto;
     }
     
     .absen-form label {
@@ -86,11 +88,28 @@
     }
 
     #map {
+        width: 100%;
         height: 300px;
+        min-height: 300px;
         margin-top: 0.5rem;
         margin-bottom: 0.5rem;
         border: 2px solid #e2e8f0;
         border-radius: 12px;
+        background: #f8fafc;
+        position: relative;
+    }
+
+    .map-loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #64748b;
+        font-size: 0.875rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     .btn-photo {
@@ -214,7 +233,13 @@
         </button>
         <img id="preview" src="" alt="Preview Foto" style="display: none;">
 
-        <div id="map"></div>
+        <label><i class="bi bi-geo-alt-fill"></i> Lokasi GPS</label>
+        <div id="map">
+            <div class="map-loading">
+                <i class="bi bi-geo-alt-fill" style="font-size: 1.5rem;"></i>
+                <span>Memuat peta...</span>
+            </div>
+        </div>
 
         <input type="hidden" id="lokasi" name="lokasi">
 
@@ -231,7 +256,6 @@
     </div>
 </div>
 
-<script src="{{ asset('sw.js') }}"></script>
 <script>
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").then(
@@ -270,9 +294,7 @@
         canvas.height = video.videoHeight;
         const context = canvas.getContext('2d');
         
-        // Flip horizontal untuk hasil foto normal
-        context.translate(canvas.width, 0);
-        context.scale(-1, 1);
+        // Langsung draw tanpa flip karena video sudah di-flip dengan CSS
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         
         const dataUrl = canvas.toDataURL('image/jpeg');
@@ -292,7 +314,7 @@
 
         switchCamera('environment');
 
-        // Lokasi
+        // Lokasi GPS & Map
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(position => {
                 const lat = position.coords.latitude;
@@ -300,13 +322,36 @@
 
                 document.getElementById('lokasi').value = `${lat},${lon}`;
 
+                // Hapus loading indicator
+                const mapContainer = document.getElementById('map');
+                const loadingEl = mapContainer.querySelector('.map-loading');
+                if (loadingEl) loadingEl.remove();
+
+                // Fix Leaflet marker icons path
+                delete L.Icon.Default.prototype._getIconUrl;
+                L.Icon.Default.mergeOptions({
+                    iconRetinaUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+                    iconUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-icon.png',
+                    shadowUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/marker-shadow.png'
+                });
+
+                // Inisialisasi map
                 const map = L.map('map').setView([lat, lon], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
                     attribution: '© OpenStreetMap contributors'
                 }).addTo(map);
-                L.marker([lat, lon]).addTo(map).bindPopup('Lokasi Anda').openPopup();
+                
+                // Tambah marker dengan icon custom
+                L.marker([lat, lon]).addTo(map)
+                  .bindPopup('<strong>Lokasi Anda</strong>')
+                  .openPopup();
 
-                fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`)
+                // Force map resize setelah loading
+                setTimeout(() => map.invalidateSize(), 100);
+
+                // Reverse geocoding untuk nama lokasi (via proxy untuk avoid CORS)
+                fetch(`/geocode-reverse?lat=${lat}&lon=${lon}`)
                     .then(res => res.json())
                     .then(data => {
                         document.getElementById('lokasi_nama').value = data.display_name || 'Alamat tidak ditemukan';
@@ -315,10 +360,26 @@
                         document.getElementById('lokasi_nama').value = 'Gagal memuat alamat';
                     });
             }, err => {
-                alert("Gagal mendapatkan lokasi: " + err.message);
+                // Error handling visual untuk map
+                const mapContainer = document.getElementById('map');
+                mapContainer.innerHTML = `
+                    <div class="map-loading">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.5rem; color: #dc2626;"></i>
+                        <span style="color: #dc2626;">Gagal mendapatkan lokasi</span>
+                        <small style="color: #64748b; font-size: 0.75rem;">${err.message}</small>
+                    </div>
+                `;
+                document.getElementById('lokasi_nama').value = 'Lokasi tidak tersedia';
             });
         } else {
-            alert("Geolocation tidak didukung di browser ini.");
+            const mapContainer = document.getElementById('map');
+            mapContainer.innerHTML = `
+                <div class="map-loading">
+                    <i class="bi bi-x-circle-fill" style="font-size: 1.5rem; color: #dc2626;"></i>
+                    <span style="color: #dc2626;">Geolocation tidak didukung</span>
+                </div>
+            `;
+            document.getElementById('lokasi_nama').value = 'Browser tidak mendukung GPS';
         }
     });
 </script>

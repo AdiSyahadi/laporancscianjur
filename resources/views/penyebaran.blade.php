@@ -53,10 +53,9 @@
                 </label>
                 <select id="nama_cs" name="nama_cs" required>
                     <option value="" disabled selected>Pilih Nama CS</option>
-                    <option value="Topik">Topik</option>
-                    <option value="Fauzan">Fauzan</option>
-                    <option value="Nandi">Nandi</option>
-                    <option value="Reza">Reza</option>
+                    @foreach($nama_cs as $cs)
+                        <option value="{{ $cs }}">{{ $cs }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -362,7 +361,7 @@
             if (isSearchModeActive || marker) return;
 
             try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&countrycodes=id`);
+                const response = await fetch(`/geocode-reverse?lat=${lat}&lon=${lng}&format=json&countrycodes=id`);
                 const data = await response.json();
                 if (data.display_name) {
                     document.getElementById('alamat').value = data.display_name;
@@ -381,7 +380,7 @@
             lastSearchQuery = query;
 
             try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=id&viewbox=${INDONESIA_BOUNDS[0][1]},${INDONESIA_BOUNDS[0][0]},${INDONESIA_BOUNDS[1][1]},${INDONESIA_BOUNDS[1][0]}&bounded=1`);
+                const response = await fetch(`/geocode-search?q=${encodeURIComponent(query)}&limit=1&countrycodes=id&viewbox=${INDONESIA_BOUNDS[0][1]},${INDONESIA_BOUNDS[0][0]},${INDONESIA_BOUNDS[1][1]},${INDONESIA_BOUNDS[1][0]}&bounded=1`);
                 const data = await response.json();
 
                 if (data.length > 0) {
@@ -447,7 +446,7 @@
                     document.getElementById('latitude').value = lat;
                     document.getElementById('longitude').value = lng;
 
-                    fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&countrycodes=id`)
+                    fetch(`/geocode-reverse?lat=${lat}&lon=${lng}&format=json&countrycodes=id`)
                         .then(res => res.json())
                         .then(data => {
                             document.getElementById('alamat').value = data.display_name || `${lat}, ${lng}`;

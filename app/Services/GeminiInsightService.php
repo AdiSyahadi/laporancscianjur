@@ -51,6 +51,15 @@ class GeminiInsightService
     private function callGeminiAPI($data)
     {
         try {
+            // DETECT DATA KOSONG - Return early sebelum kirim ke Gemini
+            $total_revenue = $data['total_revenue'] ?? 0;
+            $total_cs = $data['total_cs'] ?? 0;
+            
+            if ($total_revenue == 0 || $total_cs == 0) {
+                \Log::info('Smart Insights: Empty data detected, returning default message');
+                return "Bismillah, data operasional hari ini belum tersedia atau belum ada aktivitas yang tercatat. Sistem menunggu laporan dari tim CS. Silakan pastikan tim sudah melakukan input laporan hari ini. Barakallahu fiikum.";
+            }
+            
             $prompt = $this->buildPrompt($data);
             
             // Debug log untuk troubleshooting
@@ -115,6 +124,9 @@ class GeminiInsightService
         $total_revenue_formatted = number_format($total_revenue, 0, ',', '.');
         $total_cs = $data['total_cs'] ?? 0;
         $total_donors = $data['total_donors'] ?? 0;
+        
+        // Data validation sudah dilakukan di callGeminiAPI(), 
+        // jadi di sini pasti sudah ada data yang valid
         
         $prompt = "⚠️ CRITICAL RULES - WAJIB DIIKUTI:
 1. HARUS sebutkan NOMINAL JELAS dengan PENJELASAN KONTEKS

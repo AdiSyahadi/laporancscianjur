@@ -10,8 +10,10 @@ class LaporanController extends Controller
 {
     public function create()
     {
-        $nama_cs = CustomerService::pluck('name'); // ambil hanya kolom 'name'
-        return view('crm', compact('nama_cs'));
+        // Ambil nama CS dan tim dari model CustomerService
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
+        $teams = CustomerService::distinct('team')->orderBy('team')->pluck('team');
+        return view('crm', compact('nama_cs', 'teams'));
     }
 
     public function store(Request $request)

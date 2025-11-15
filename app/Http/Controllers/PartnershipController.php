@@ -10,18 +10,9 @@ class PartnershipController extends Controller
 {
     public function create()
     {
-        $nama_cs = CustomerService::pluck('name');
-        
-        // Data teams untuk dropdown
-        $teams = [
-            'Bersatu',
-            'Berkah',
-            'Berjaya',
-            'Berdaya',
-            'Berlian',
-            'Bening',
-            'Berani'
-        ];
+        // Ambil nama CS dan tim dari model CustomerService
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
+        $teams = CustomerService::distinct('team')->orderBy('team')->pluck('team');
         
         return view('partnership', compact('nama_cs', 'teams'));
     }

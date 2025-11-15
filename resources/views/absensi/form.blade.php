@@ -176,7 +176,7 @@
 
 <script>
     function fetchAlamat(lat, lon) {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`;
+      const url = `/geocode-reverse?lat=${lat}&lon=${lon}&format=jsonv2`;
       fetch(url)
         .then(response => response.json())
         .then(data => {

@@ -256,18 +256,26 @@
     })();
 
     // Format ribuan untuk input jml_perolehan
-    $('#jml_perolehan').on('input', function () {
-      let input = $(this).val().replace(/\./g, '');
-      if (!isNaN(input) && input !== '') {
-        $(this).val(Number(input).toLocaleString('id-ID'));
-      }
-    });
+    const jmlPerolehanInput = document.getElementById('jml_perolehan');
+    
+    if (jmlPerolehanInput) {
+      // Format saat user mengetik
+      jmlPerolehanInput.addEventListener('input', function(e) {
+        let value = this.value.replace(/\D/g, ''); // Hapus semua non-digit
+        if (value) {
+          this.value = parseInt(value).toLocaleString('id-ID');
+        }
+      });
 
-    // Hapus titik sebelum submit form
-    $('form').on('submit', function () {
-      let raw = $('#jml_perolehan').val().replace(/\./g, '');
-      $('#jml_perolehan').val(raw);
-    });
+      // Hapus format sebelum submit
+      const form = jmlPerolehanInput.closest('form');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          let rawValue = jmlPerolehanInput.value.replace(/\./g, '');
+          jmlPerolehanInput.value = rawValue;
+        });
+      }
+    }
   </script>
 </body>
 </html>

@@ -54,10 +54,9 @@
                     </label>
                     <select id="nama_cs" name="nama_cs" required>
                         <option value="" disabled selected>Pilih Nama CS</option>
-                        <option value="Topik">Topik</option>
-                        <option value="Fauzan">Fauzan</option>
-                        <option value="Nandi">Nandi</option>
-                        <option value="Reza">Reza</option>
+                        @foreach($nama_cs as $cs)
+                            <option value="{{ $cs }}">{{ $cs }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="form-group">
@@ -67,7 +66,9 @@
                     </label>
                     <select id="tim" name="tim" required>
                         <option value="" disabled selected>Pilih Tim</option>
-                        <option value="KENCLENG">KENCLENG</option>
+                        @foreach($teams as $team)
+                            <option value="{{ $team }}">{{ $team }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <!-- Optional: Input DID kalau mau manual, kalau otomatis lewat Controller, bagian ini bisa dihapus -->
@@ -147,16 +148,24 @@
         
         const jmlPerolehanInput = document.getElementById('jml_perolehan');
         
-        // Format saat ketik
-        jmlPerolehanInput.addEventListener('input', function(e) {
-            var value = this.value.replace(/[^0-9]/g, '');
-            this.value = formatRupiah(value, 'Rp ');
-        });
-        
-        // Bersihkan saat submit
-        document.getElementById('tokoForm').addEventListener('submit', function(e) {
-            jmlPerolehanInput.value = jmlPerolehanInput.value.replace(/[^0-9]/g, '');
-        });
+        if (jmlPerolehanInput) {
+            // Format saat user mengetik
+            jmlPerolehanInput.addEventListener('input', function(e) {
+                let value = this.value.replace(/\D/g, ''); // Hapus semua non-digit
+                if (value) {
+                    this.value = parseInt(value).toLocaleString('id-ID');
+                }
+            });
+
+            // Hapus format sebelum submit
+            const form = jmlPerolehanInput.closest('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    let rawValue = jmlPerolehanInput.value.replace(/\./g, '');
+                    jmlPerolehanInput.value = rawValue;
+                });
+            }
+        }
         </script>        
 </body>
 </html>

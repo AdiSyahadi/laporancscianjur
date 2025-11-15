@@ -30,11 +30,90 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::get('/crm', function () {
-        $nama_cs = CustomerService::pluck('name');
-        return view('crm', compact('nama_cs'));
+        // Ambil nama CS dan tim dari model CustomerService
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
+        $teams = CustomerService::distinct('team')->orderBy('team')->pluck('team');
+        return view('crm', compact('nama_cs', 'teams'));
     });
 
     Route::get('/lookup-donatur', [DataDonaturController::class, 'lookup']);
+    
+    // Reverse Geocoding Proxy (untuk menghindari CORS)
+    Route::get('/geocode-reverse', function () {
+        $lat = request('lat');
+        $lon = request('lon');
+        $format = request('format', 'json');
+        $countrycodes = request('countrycodes');
+        
+        if (!$lat || !$lon) {
+            return response()->json(['error' => 'Missing lat/lon'], 400);
+        }
+        
+        try {
+            $client = new \GuzzleHttp\Client();
+            $queryParams = [
+                'lat' => $lat,
+                'lon' => $lon,
+                'format' => $format
+            ];
+            
+            if ($countrycodes) {
+                $queryParams['countrycodes'] = $countrycodes;
+            }
+            
+            $response = $client->get("https://nominatim.openstreetmap.org/reverse", [
+                'query' => $queryParams,
+                'headers' => [
+                    'User-Agent' => 'AB-Barat-Laravel-App/1.0',
+                    'Accept' => 'application/json'
+                ]
+            ]);
+            
+            return response($response->getBody(), 200)
+                ->header('Content-Type', 'application/json');
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Geocoding failed', 'message' => $e->getMessage()], 500);
+        }
+    });
+    
+    // Forward Geocoding/Search Proxy (untuk menghindari CORS)
+    Route::get('/geocode-search', function () {
+        $query = request('q');
+        $limit = request('limit', 1);
+        $countrycodes = request('countrycodes');
+        $viewbox = request('viewbox');
+        $bounded = request('bounded');
+        
+        if (!$query) {
+            return response()->json(['error' => 'Missing query'], 400);
+        }
+        
+        try {
+            $client = new \GuzzleHttp\Client();
+            $queryParams = [
+                'q' => $query,
+                'format' => 'json',
+                'limit' => $limit
+            ];
+            
+            if ($countrycodes) $queryParams['countrycodes'] = $countrycodes;
+            if ($viewbox) $queryParams['viewbox'] = $viewbox;
+            if ($bounded) $queryParams['bounded'] = $bounded;
+            
+            $response = $client->get("https://nominatim.openstreetmap.org/search", [
+                'query' => $queryParams,
+                'headers' => [
+                    'User-Agent' => 'AB-Barat-Laravel-App/1.0',
+                    'Accept' => 'application/json'
+                ]
+            ]);
+            
+            return response($response->getBody(), 200)
+                ->header('Content-Type', 'application/json');
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Geocoding search failed', 'message' => $e->getMessage()], 500);
+        }
+    });
 
     // Absensi Routes
     Route::get('/kehadiran', [AbsensiController::class, 'create'])->name('absensi.create');

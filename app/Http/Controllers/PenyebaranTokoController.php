@@ -3,13 +3,17 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\PenyebaranToko;
+use App\Models\CustomerService;
 use Illuminate\Support\Facades\Storage;
 
 class PenyebaranTokoController extends Controller
 {
     public function create()
     {
-        return view('penyebaran');
+        // Ambil nama CS dan tim dari model CustomerService
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
+        $teams = CustomerService::distinct('team')->orderBy('team')->pluck('team');
+        return view('penyebaran', compact('nama_cs', 'teams'));
     }
 
     public function store(Request $request)

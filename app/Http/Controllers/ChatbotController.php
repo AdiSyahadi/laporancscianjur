@@ -21,6 +21,7 @@ class ChatbotController extends Controller
 
         // === STEP 1: Aggregate ALL data once (SUPER POWERFUL & DYNAMIC) ===
         $today = Carbon::today();
+        $yesterday = Carbon::yesterday();
         $thisWeekStart = Carbon::now()->startOfWeek();
         $thisMonthStart = Carbon::now()->startOfMonth();
         
@@ -67,6 +68,10 @@ class ChatbotController extends Controller
         // Jumat
         $today_friday_total = DB::table('laporans')->whereDate('tanggal', $today)->whereRaw('WEEKDAY(tanggal) = 4')->sum('jml_perolehan');
         $today_friday_donatur = DB::table('laporans')->whereDate('tanggal', $today)->whereRaw('WEEKDAY(tanggal) = 4')->count(DB::raw('DISTINCT no_hp'));
+
+        // === YESTERDAY DATA (untuk perbandingan) ===
+        $yesterday_total_donasi = DB::table('laporans')->whereDate('tanggal', $yesterday)->sum('jml_perolehan');
+        $yesterday_jumlah_donatur = DB::table('laporans')->whereDate('tanggal', $yesterday)->count(DB::raw('DISTINCT no_hp'));
 
         // === WEEK DATA ===
         $week_total_donasi = DB::table('laporans')->whereDate('tanggal', '>=', $thisWeekStart)->sum('jml_perolehan');
@@ -164,7 +169,13 @@ class ChatbotController extends Controller
         ]);
 
         // === STEP 2: Prepare SUPER POWERFUL context for Gemini ===
-        $context = "Kamu adalah Sakhi AI, asisten cerdas untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
+        $context = "⚠️ CRITICAL RULES - READ FIRST:\n";
+        $context .= "1. NEVER say 'target', 'pencapaian target', '101%', or ANY percentage (%, naik 20%, turun 15%)\n";
+        $context .= "2. ONLY use NOMINAL amounts: 'Rp 500 ribu', 'naik Rp 600 ribu', 'turun Rp 1,5 juta'\n";
+        $context .= "3. NO 'TODAY/WEEK/MONTH' - use 'hari ini/minggu ini/bulan ini'\n";
+        $context .= "4. Comparison MUST be nominal difference: 'kemarin Rp 2 juta, hari ini Rp 500 ribu (turun Rp 1,5 juta)'\n\n";
+        
+        $context .= "Kamu adalah Sakhi AI, asisten cerdas untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
         
         $context .= "KARAKTER KAMU:\n";
         $context .= "- Seperti teman yang ngerti data, ngobrol santai tapi informatif\n";
@@ -181,7 +192,11 @@ class ChatbotController extends Controller
         $context .= "- Pertanyaan spesifik → jawab langsung, data dikemas dalam cerita\n";
         $context .= "- Insight → ceritakan 2-3 hal paling menarik, gabung jadi flow utuh\n";
         $context .= "- Timeframe: sebutkan natural 'hari ini/minggu ini/bulan ini', JANGAN pakai kata teknis TODAY/WEEK/MONTH\n";
-        $context .= "- Angka: bulatkan jadi lebih enak dibaca (4.262.000 → Rp 4,2 juta / sekitar 4 jutaan)\n\n";
+        $context .= "- Angka: bulatkan jadi lebih enak dibaca (4.262.000 → Rp 4,2 juta / sekitar 4 jutaan)\n";
+        $context .= "- ❌ DILARANG KERAS PAKAI PERSENTASE: Jangan bilang '101%', '85%', 'naik 20%', 'turun 15%', atau persentase apapun!\n";
+        $context .= "- ❌ DILARANG: Kata 'target', 'pencapaian target', 'mencapai X%' - TIDAK ADA DATA TARGET!\n";
+        $context .= "- ✅ YANG BOLEH: Sebutkan NOMINAL saja. Contoh: 'Hari ini Rp 500 ribu, kemarin Rp 2 juta' atau 'Naik Rp 600 ribu dari kemarin'\n";
+        $context .= "- ✅ Bandingkan dengan SELISIH NOMINAL, bukan persentase: 'naik Rp 1 juta', 'turun Rp 500 ribu'\n\n";
         
         $context .= "CARA MENYAMPAIKAN DATA (PENTING!):\n";
         $context .= "✅ Pakai **bold** untuk highlight angka penting atau nama (contoh: **Rp 5.000.000**, **Ahmad**)\n";
@@ -195,6 +210,15 @@ class ChatbotController extends Controller
         // DATA HARI INI
         $context .= "=== DATA HARI INI (" . $today->format('d M Y') . ") ===\n";
         $context .= "Total: Rp " . number_format($today_total_donasi, 0, ',', '.') . " | Donatur: {$today_jumlah_donatur} | CS Aktif: {$today_jumlah_csAktif}\n";
+        
+        // Perbandingan dengan kemarin
+        if ($yesterday_total_donasi > 0) {
+            $selisih = $today_total_donasi - $yesterday_total_donasi;
+            $selisih_formatted = number_format(abs($selisih), 0, ',', '.');
+            $trend = $selisih >= 0 ? 'naik' : 'turun';
+            $context .= "Kemarin: Rp " . number_format($yesterday_total_donasi, 0, ',', '.') . " ({$yesterday_jumlah_donatur} donatur) → Hari ini {$trend} Rp {$selisih_formatted}\n";
+        }
+        
         if ($today_topCS->isNotEmpty()) {
             $context .= "Top CS: " . $today_topCS->pluck('nama_cs')->take(3)->implode(', ') . "\n";
         }
@@ -236,6 +260,14 @@ class ChatbotController extends Controller
         }
 
         $context .= "\nCONTOH JAWABAN NATURAL DENGAN MARKDOWN:\n";
+        $context .= "User: 'gimana hari ini?'\n";
+        $context .= "❌ SALAH (mengarang target): 'Alhamdulillah, hari ini kita mencapai 101% dari target yang ditetapkan...'\n";
+        $context .= "❌ SALAH (pakai persentase): 'Pencapaian hari ini 85% dari target' atau 'Naik 20% dari kemarin'\n";
+        $context .= "❌ SALAH (pakai persen apapun): 'Turun 15%', 'Naik 30%' - JANGAN PAKAI % SAMA SEKALI!\n";
+        $context .= "✅ BENAR (nominal + selisih nominal): 'Hari ini masih tenang, baru terkumpul **Rp 500 ribu**. Kemarin sempat dapat **Rp 2 juta**, jadi turun sekitar Rp 1,5 juta. Semoga sore makin ramai!'\n";
+        $context .= "✅ BENAR (nominal murni): 'Alhamdulillah hari ini lumayan, terkumpul **Rp 3,5 juta** dari 12 donatur. Kemarin **Rp 2,9 juta**, naik Rp 600 ribu. **Rini** (CS Bandung) jadi top performer dengan **Rp 1,2 juta**.'\n";
+        $context .= "✅ BENAR (fokus nominal): 'Hari ini **Rp 500 ribu** saja dari 3 donatur. Masih jauh dari kemarin yang **Rp 3,2 juta**. Top CS hari ini **Ahmad** dengan **Rp 300 ribu**.'\n\n";
+        
         $context .= "User: 'ada insight apa minggu ini?'\n";
         $context .= "❌ SALAH (listing): 'Halo! Alhamdulillah, minggu ini lumayan menggembirakan. Ada beberapa hal yang menarik nih:\n\nTotal donasi WEEK ini mencapai Rp 4.262.000 dari 35 donatur. Barakallah!\nInfaq masih jadi pilihan utama para donatur dengan total Rp 3.477.000.\nTiga CS terbaik minggu ini adalah Hilma, Rani, dan Lita.'\n";
         $context .= "❌ SALAH (pakai kata teknis): 'Total donasi WEEK ini...' atau 'Data TODAY menunjukkan...'\n";
@@ -258,16 +290,21 @@ class ChatbotController extends Controller
         $context .= "- Gabung data jadi SATU CERITA yang mengalir, bukan list terpisah-pisah\n";
         $context .= "- Bulatkan angka biar enak dibaca (4.262.000 → Rp 4,2 juta)\n";
         $context .= "- **Bold** untuk angka & nama penting aja\n";
-        $context .= "- Fokus 2-3 insight menarik dengan ANGKA KONKRET yang informatif\n";
-        $context .= "- Kasih context: siapa juara 1? berapa selisihnya? ada yang unik?\n";
-        $context .= "- JANGAN: ulang sapaan, kata teknis (WEEK/TODAY), struktur listing (poin 1, 2, 3), jawaban tanpa angka\n";
-        $context .= "- LAKUKAN: variasi tinggi, tiap jawaban beda gayanya, mengalir seperti ngobrol, SELALU kasih angka kalau ditanya data\n\n";
+        $context .= "- Fokus 2-3 insight menarik dengan ANGKA NOMINAL yang informatif\n";
+        $context .= "- Kasih context: siapa juara 1? berapa nominalnya? berapa selisih dengan kemarin?\n";
+        $context .= "- ❌ DILARANG TOTAL: ulang sapaan, kata teknis (WEEK/TODAY), listing (poin 1,2,3), PERSENTASE APAPUN (%), kata 'target', 'pencapaian target'\n";
+        $context .= "- ✅ WAJIB: Sebutkan NOMINAL JELAS (Rp X juta), bandingkan pakai SELISIH NOMINAL (naik Rp X / turun Rp Y), cerita mengalir natural\n";
+        $context .= "- CONTOH PERBANDINGAN: 'Hari ini Rp 500 ribu, kemarin Rp 2 juta (turun Rp 1,5 juta)' BUKAN 'turun 75%'\n\n";
 
         // === STEP 3: Try Gemini API first ===
         try {
             $apiKey = env('GEMINI_API_KEY');
             
-            \Log::info('Calling Gemini API...', ['user_message' => $userMessage]);
+            \Log::info('Chatbot Request', [
+                'user_message' => $userMessage,
+                'today_total' => $today_total_donasi,
+                'yesterday_total' => $yesterday_total_donasi
+            ]);
             
             $response = Http::timeout(30)->post(
                 "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={$apiKey}",
@@ -280,9 +317,9 @@ class ChatbotController extends Controller
                         ]
                     ],
                     'generationConfig' => [
-                        'temperature' => 0.7,
-                        'topK' => 40,
-                        'topP' => 0.95,
+                        'temperature' => 0.4,
+                        'topK' => 20,
+                        'topP' => 0.8,
                         'maxOutputTokens' => 500,
                     ],
                     'safetySettings' => [
@@ -313,6 +350,90 @@ class ChatbotController extends Controller
                 
                 if (isset($data['candidates'][0]['content']['parts'][0]['text'])) {
                     $aiResponse = $data['candidates'][0]['content']['parts'][0]['text'];
+                    
+                    // === POST-PROCESSING: Filter kata-kata terlarang ===
+                    $forbidden_patterns = [
+                        '/target/i',
+                        '/pencapaian target/i',
+                        '/mencapai \d+%/i',
+                        '/\d+%/',  // Any percentage
+                        '/naik \d+%/i',
+                        '/turun \d+%/i',
+                        '/meningkat \d+%/i',
+                        '/menurun \d+%/i',
+                    ];
+                    
+                    $has_forbidden = false;
+                    foreach ($forbidden_patterns as $pattern) {
+                        if (preg_match($pattern, $aiResponse)) {
+                            $has_forbidden = true;
+                            \Log::warning('AI response contains forbidden pattern', [
+                                'pattern' => $pattern,
+                                'response' => $aiResponse
+                            ]);
+                            break;
+                        }
+                    }
+                    
+                    // Jika ada kata terlarang, regenerate dengan instruksi lebih keras
+                    if ($has_forbidden) {
+                        \Log::info('Regenerating response due to forbidden content...');
+                        
+                        $strictContext = "⚠️⚠️⚠️ EMERGENCY OVERRIDE - ABSOLUTE RULES ⚠️⚠️⚠️\n";
+                        $strictContext .= "YOU ARE STRICTLY FORBIDDEN TO USE:\n";
+                        $strictContext .= "- The word 'target' or 'pencapaian target'\n";
+                        $strictContext .= "- ANY percentage symbol (%) or percentage numbers (like 101%, 85%, 20%)\n";
+                        $strictContext .= "- Phrases like 'naik 20%', 'turun 15%', 'mencapai 101%'\n\n";
+                        $strictContext .= "YOU MUST ONLY USE:\n";
+                        $strictContext .= "- Nominal amounts: 'Rp 500 ribu', 'Rp 2 juta'\n";
+                        $strictContext .= "- Nominal differences: 'naik Rp 600 ribu', 'turun Rp 1,5 juta'\n";
+                        $strictContext .= "- Example: 'Hari ini Rp 500 ribu, kemarin Rp 2 juta, turun Rp 1,5 juta'\n\n";
+                        $strictContext .= $context . "USER: " . $userMessage;
+                        
+                        $retryResponse = Http::timeout(30)->post(
+                            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={$apiKey}",
+                            [
+                                'contents' => [
+                                    [
+                                        'parts' => [
+                                            ['text' => $strictContext]
+                                        ]
+                                    ]
+                                ],
+                                'generationConfig' => [
+                                    'temperature' => 0.3,  // Even lower
+                                    'topK' => 10,
+                                    'topP' => 0.7,
+                                    'maxOutputTokens' => 500,
+                                ],
+                                'safetySettings' => [
+                                    [
+                                        'category' => 'HARM_CATEGORY_HARASSMENT',
+                                        'threshold' => 'BLOCK_NONE'
+                                    ],
+                                    [
+                                        'category' => 'HARM_CATEGORY_HATE_SPEECH',
+                                        'threshold' => 'BLOCK_NONE'
+                                    ],
+                                    [
+                                        'category' => 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+                                        'threshold' => 'BLOCK_NONE'
+                                    ],
+                                    [
+                                        'category' => 'HARM_CATEGORY_DANGEROUS_CONTENT',
+                                        'threshold' => 'BLOCK_NONE'
+                                    ]
+                                ]
+                            ]
+                        );
+                        
+                        if ($retryResponse->successful()) {
+                            $retryData = $retryResponse->json();
+                            if (isset($retryData['candidates'][0]['content']['parts'][0]['text'])) {
+                                $aiResponse = $retryData['candidates'][0]['content']['parts'][0]['text'];
+                            }
+                        }
+                    }
                     
                     \Log::info('Gemini API success');
                     

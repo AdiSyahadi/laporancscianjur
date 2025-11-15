@@ -3,12 +3,16 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Pengambilan;
+use App\Models\CustomerService;
 
 class PengambilanController extends Controller
 {
     public function create()
     {
-        return view('pengambilan');
+        // Ambil nama CS dan tim dari model CustomerService
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
+        $teams = CustomerService::distinct('team')->orderBy('team')->pluck('team');
+        return view('pengambilan', compact('nama_cs', 'teams'));
     }
 
     public function store(Request $request)

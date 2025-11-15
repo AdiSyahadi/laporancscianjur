@@ -147,24 +147,17 @@
 
         <label for="tim"><i class="bi bi-people-fill"></i> Tim*</label>
         <select name="tim" id="tim" required>
-            <option disabled selected>Select an option</option>
-            <option value="AB BARAT">AB BARAT</option>
-            <option value="WAKAF">WAKAF</option>
-            <option value="CABANG">CABANG</option>
-            <option value="PRODUK">PRODUK</option>
-            <option value="PLATFORM">PLATFORM</option>
-            <option value="OFFLINE">OFFLINE</option>
-            <option value="CRM">CRM</option>
-            <option value="PARTNERSHIP">PARTNERSHIP</option>
+            <option disabled selected>Pilih Tim</option>
+            @foreach($teams as $team)
+                <option value="{{ $team }}">{{ $team }}</option>
+            @endforeach
         </select>
 
         <label for="nama_cs"><i class="bi bi-person-badge-fill"></i> Nama CS*</label>
         <select name="nama_cs" id="nama_cs" required class="select2">
             <option disabled selected>Pilih Nama</option>
             @foreach ($nama_cs as $cs)
-                <option value="{{ is_object($cs) ? $cs->name : $cs }}">
-                    {{ is_object($cs) ? $cs->name : $cs }}
-                </option>
+                <option value="{{ $cs }}">{{ $cs }}</option>
             @endforeach
         </select>
 
@@ -343,78 +336,90 @@
       );
     }
   </script>
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script>
+  // === Phone number lookup with debounce (vanilla JS) ===
   let debounceTimer;
+  const noHpInput = document.getElementById('no_hp');
 
-  $('#no_hp').on('input', function () {
-    clearTimeout(debounceTimer);
+  if (noHpInput) {
+    noHpInput.addEventListener('input', function () {
+      clearTimeout(debounceTimer);
 
-    debounceTimer = setTimeout(function () {
-      let noHp = $('#no_hp').val();
+      debounceTimer = setTimeout(function () {
+        let noHp = noHpInput.value;
 
-      if (noHp.length >= 5) {
-        $.ajax({
-          url: '/lookup-donatur',
-          method: 'GET',
-          data: { no_hp: noHp },
-          success: function (response) {
-            if (response) {
-              $('#kat_donatur').val(response.kat_donatur);
-              $('#did').val(response.did);
-              $('#nama_donatur').val(response.nama_donatur);
-              $('#jenis_kelamin').val(response.jenis_kelamin);
-              $('#email').val(response.email);
-              $('#alamat').val(response.alamat);
-              $('#sosmed_account').val(response.sosmed_account);
-              $('#program').val(response.program);
-              $('#channel').val(response.channel);
-              $('#fundraiser').val(response.fundraiser);
-              $('#keterangan').val(response.keterangan);
+        if (noHp.length >= 5) {
+          fetch('/lookup-donatur?no_hp=' + encodeURIComponent(noHp), {
+            method: 'GET',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data && Object.keys(data).length > 0) {
+              document.getElementById('kat_donatur').value = data.kat_donatur || '';
+              document.getElementById('did').value = data.did || '';
+              document.getElementById('nama_donatur').value = data.nama_donatur || '';
+              document.getElementById('jenis_kelamin').value = data.jenis_kelamin || '';
+              document.getElementById('email').value = data.email || '';
+              document.getElementById('alamat').value = data.alamat || '';
+              document.getElementById('sosmed_account').value = data.sosmed_account || '';
+              document.getElementById('program').value = data.program || '';
+              document.getElementById('channel').value = data.channel || '';
+              document.getElementById('fundraiser').value = data.fundraiser || '';
+              document.getElementById('keterangan').value = data.keterangan || '';
             } else {
               clearFormFields();
             }
-          },
-          error: function () {
+          })
+          .catch(error => {
+            console.error('Lookup error:', error);
             clearFormFields();
-          }
-        });
-      } else {
-        clearFormFields();
-      }
-    }, 500);
-  });
+          });
+        } else {
+          clearFormFields();
+        }
+      }, 500);
+    });
+  }
 
   function clearFormFields() {
-    $('#kat_donatur').val('');
-    $('#did').val('');
-    $('#nama_donatur').val('');
-    $('#jenis_kelamin').val('');
-    $('#email').val('');
-    $('#alamat').val('');
-    $('#sosmed_account').val('');
-    $('#program').val('');
-    $('#channel').val('');
-    $('#fundraiser').val('');
-    $('#keterangan').val('');
+    document.getElementById('kat_donatur').value = '';
+    document.getElementById('did').value = '';
+    document.getElementById('nama_donatur').value = '';
+    document.getElementById('jenis_kelamin').value = '';
+    document.getElementById('email').value = '';
+    document.getElementById('alamat').value = '';
+    document.getElementById('sosmed_account').value = '';
+    document.getElementById('program').value = '';
+    document.getElementById('channel').value = '';
+    document.getElementById('fundraiser').value = '';
+    document.getElementById('keterangan').value = '';
   }
 
   // === Format ribuan untuk input jml_perolehan ===
-  $('#jml_perolehan').on('input', function () {
-    let input = $(this).val().replace(/\./g, '');
-    if (!isNaN(input)) {
-      $(this).val(Number(input).toLocaleString('id-ID'));
-    }
-  });
+  const jmlPerolehanInput = document.getElementById('jml_perolehan');
+  
+  if (jmlPerolehanInput) {
+    // Format saat user mengetik
+    jmlPerolehanInput.addEventListener('input', function(e) {
+      let value = this.value.replace(/\D/g, ''); // Hapus semua non-digit
+      if (value) {
+        this.value = parseInt(value).toLocaleString('id-ID');
+      }
+    });
 
-  // Hapus titik sebelum submit form
-  $('form').on('submit', function () {
-    let raw = $('#jml_perolehan').val().replace(/\./g, '');
-    $('#jml_perolehan').val(raw);
-  });
+    // Hapus format sebelum submit
+    const form = jmlPerolehanInput.closest('form');
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        let rawValue = jmlPerolehanInput.value.replace(/\./g, '');
+        jmlPerolehanInput.value = rawValue;
+      });
+    }
+  }
 </script>
 
-
-  <script src="{{ asset('js/crm/script.js') }}"></script>
 </body>
 </html>
