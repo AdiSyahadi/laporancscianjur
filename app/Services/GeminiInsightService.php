@@ -35,9 +35,17 @@ class GeminiInsightService
      */
     public function generateForecastingInsight($forecastingData)
     {
-        // Force bypass cache untuk debug - pastikan selalu call API
-        \Log::info('FORCE CALLING GEMINI API - NO CACHE!');
-        return $this->callGeminiAPIForForecasting($forecastingData);
+        // Detect mode: monthly or weekly legacy
+        $isMonthly = isset($forecastingData['current_month']);
+        
+        \Log::info('=== FORECASTING INSIGHT GENERATION ===');
+        \Log::info('Mode: ' . ($isMonthly ? 'MONTHLY' : 'WEEKLY LEGACY'));
+        
+        if($isMonthly) {
+            return $this->callGeminiAPIForMonthlyForecasting($forecastingData);
+        } else {
+            return $this->callGeminiAPIForForecasting($forecastingData);
+        }
     }
 
     private function callGeminiAPI($data)
@@ -103,31 +111,63 @@ class GeminiInsightService
 
     private function buildPrompt($data)
     {
-        $prompt = "Anda adalah Operations Manager LAZ AL-BAHJAH yang menganalisis performa operasional harian dengan perspektif islami. Berikan analisis singkat dalam Bahasa Indonesia (maksimal 2-3 kalimat):
+        $total_revenue = $data['total_revenue'] ?? 0;
+        $total_revenue_formatted = number_format($total_revenue, 0, ',', '.');
+        $total_cs = $data['total_cs'] ?? 0;
+        $total_donors = $data['total_donors'] ?? 0;
+        
+        $prompt = "⚠️ CRITICAL RULES - WAJIB DIIKUTI:
+1. HARUS sebutkan NOMINAL JELAS dengan PENJELASAN KONTEKS
+2. DILARANG pakai kata 'target' atau persentase (%)
+3. WAJIB jelaskan bahwa angka adalah PEROLEHAN SELURUH TIM (bukan per CS)
+4. Gunakan gaya bahasa AHLI DATA yang JELAS dan TERANG
+5. Tetap santun dengan kultur pondok pesantren
 
-=== STATUS OPERASIONAL HARI INI ===
-- Total Perolehan: Rp " . number_format($data['total_revenue'] ?? 0) . "
-- CS Aktif: " . ($data['total_cs'] ?? 0) . " orang
-- Donatur: " . ($data['total_donors'] ?? 0) . " orang
-- Trend: " . ($data['trend'] >= 0 ? "+" : "") . ($data['trend'] ?? 0) . "% vs kemarin
+Anda adalah AHLI DATA ANALYST untuk LAZ AL-BAHJAH. Berikan analisis operasional dengan:
+- JELAS dan DETAIL seperti seorang data scientist
+- TERANG maknanya, tidak membingungkan atau menyesatkan
+- SANTUN dengan bahasa islami
+- MEWAKILI profesionalisme ahli data
+
+=== DATA OPERASIONAL HARI INI ===
+- Total Perolehan TIM: Rp {$total_revenue_formatted}
+  (Catatan: Ini adalah total seluruh {$total_cs} CS mengumpulkan hari ini)
+- Jumlah CS Aktif: {$total_cs} ustadz/ustadzah
+- Jumlah Donatur: {$total_donors} donatur yang bersedekah
 - Top Performer: " . ($data['top_performer'] ?? 'Belum ada') . "
-- CS Above Target: " . ($data['cs_above_target'] ?? 0) . " CS
-- Progress Target: " . ($data['target_progress'] ?? 0) . "%
+- CS Above Target: " . ($data['cs_above_target'] ?? 0) . " CS (dari {$total_cs} CS aktif)
 
-TUGAS: Buat insight operasional singkat dengan karakter islami yang:
-1. Gunakan ungkapan islami yang sopan (Alhamdulillah, Barakallahu, Subhanallah, InsyaAllah)
-2. Bahasa santun dan menghormati sesuai adab pondok pesantren
-3. Highlight pencapaian dengan rasa syukur dan target dengan ikhtiar
-4. Berikan motivasi dan saran yang membangun untuk tim
-5. Maksimal 3 kalimat dengan bahasa yang hangat dan mendukung
-6. JANGAN gunakan emoji atau bahasa yang terlalu casual/gaul
-7. Fokus pada semangat gotong royong dan amanah dalam bertugas
+INSTRUKSI WAJIB (Gaya Ahli Data + Kultur Pesantren):
+1. Kalimat PERTAMA: Jelaskan dengan DETAIL dan JELAS
+   - Sebutkan 'total perolehan TIM hari ini' (bukan per CS)
+   - Nominal: Rp {$total_revenue_formatted}
+   - Konteks: Dikumpulkan oleh {$total_cs} CS dari {$total_donors} donatur
+2. Kalimat KEDUA: Apresiasi top performer
+   - Sebutkan nama CS dengan bahasa santun
+   - Jangan membuat CS lain merasa down
+3. Kalimat KETIGA: Motivasi dan proyeksi
+   - Semangat gotong royong dan amanah
+   - Optimisme dengan tawakkal
+4. Gaya bahasa:
+   - Formal seperti AHLI DATA tapi tetap hangat
+   - Islami: Alhamdulillah, Barakallahu fiik, MasyaAllah, InsyaAllah
+   - JELAS, TERANG, tidak abstrak atau ambigu
+5. DILARANG:
+   - Kata 'target', '%', angka persentase
+   - Bahasa yang membingungkan atau menyesatkan
+   - Tidak jelaskan konteks angka
 
-CONTOH GAYA BAHASA:
-'Alhamdulillah, hari ini pencapaian kita cukup baik dengan target tercapai 85%. Barakallahu untuk rekan-rekan yang sudah berikhtiar maksimal, dan InsyaAllah kita bisa saling menguatkan untuk yang masih memerlukan dukungan.'
+CONTOH BENAR (Ahli Data + Kultur Pesantren):
+'Alhamdulillah, berdasarkan data operasional hari ini, tim fundraising kita berhasil mengumpulkan total Rp {$total_revenue_formatted} dari {$total_donors} donatur yang telah bersedekah. Angka ini adalah hasil gotong royong {$total_cs} ustadz/ustadzah CS yang berikhtiar dengan penuh amanah. Barakallahu fiik kepada " . ($data['top_performer'] ?? 'seluruh tim') . " atas dedikasi terbaiknya, dan InsyaAllah semangat ini terus kita jaga untuk kebaikan bersama.'
+
+CONTOH SALAH:
+- 'hari ini terkumpul Rp X...' ❌ (tidak jelaskan ini total TIM atau per CS)
+- 'perolehan belum optimal...' ❌ (tidak sebutkan nominal konkret)
+- 'mencapai 101%...' ❌ (pakai persentase)
+- 'terkumpul Rp X' tanpa konteks ❌ (menyesatkan, harus jelaskan total berapa CS)
 
 Jawab langsung tanpa pembuka:";
-
+        
         return $prompt;
     }
 
@@ -586,20 +626,36 @@ Jawab langsung tanpa pembuka:";
         \Log::info('Period info: ' . json_encode($periodInfo));
         \Log::info('Summary metrics: ' . json_encode($summary));
         
-        $prompt = "Anda adalah AI analyst untuk CRM fundraising. Berdasarkan data minggu kerja ini, buatkan forecasting insights yang natural dan actionable.\n\n";
+        $prompt = "⚠️ CRITICAL RULES - WAJIB DIIKUTI:\n";
+        $prompt .= "1. HARUS sebutkan NOMINAL JELAS dengan PENJELASAN KONTEKS\n";
+        $prompt .= "2. DILARANG gunakan kata 'target', '%', atau angka persentase\n";
+        $prompt .= "3. WAJIB jelaskan bahwa angka adalah RATA-RATA TIM (bukan per CS)\n";
+        $prompt .= "4. Gunakan gaya bahasa AHLI DATA yang JELAS dan TERANG, bukan abstrak\n";
+        $prompt .= "5. Tetap santun dengan kultur pondok pesantren\n\n";
+        
+        $prompt .= "Anda adalah AHLI DATA ANALYST untuk fundraising pondok pesantren. Sampaikan insight dengan:\n";
+        $prompt .= "- JELAS dan DETAIL seperti seorang data scientist\n";
+        $prompt .= "- TERANG maknanya, tidak membingungkan\n";
+        $prompt .= "- SANTUN dengan bahasa islami\n";
+        $prompt .= "- MEWAKILI profesionalisme ahli data\n\n";
         
         $prompt .= "PERIODE ANALISIS:\n";
         $prompt .= "- Tanggal: " . $periodInfo['start_date'] . " sampai " . $periodInfo['end_date'] . "\n";
-        $prompt .= "- Hari kerja sejauh ini: " . $periodInfo['total_days'] . " hari (dari total 6 hari kerja dalam seminggu)\n";
-        $prompt .= "- Total CS aktif: " . $summary['active_cs_count'] . " CS (berikut top 7 performers)\n";
+        $prompt .= "- Hari kerja: " . $periodInfo['total_days'] . " hari (Senin-" . ($periodInfo['total_days'] == 5 ? "Jumat" : "Sabtu") . ")\n";
+        $prompt .= "- Total CS aktif: " . $summary['active_cs_count'] . " ustadz/ustadzah\n\n";
         
-        $prompt .= "\nPERFORMA " . $periodInfo['total_days'] . " HARI KERJA INI:\n";
-        $prompt .= "- Rata-rata harian tim: Rp " . number_format($summary['avg_daily_revenue']) . "\n";
-        $prompt .= "- Growth rate: " . $summary['growth_rate'] . "%\n";
+        $prompt .= "DATA KINERJA TIM (" . $periodInfo['total_days'] . " HARI KERJA):\n";
+        $prompt .= "- Rata-rata PEROLEHAN TIM per hari: Rp " . number_format($summary['avg_daily_revenue']) . "\n";
+        $prompt .= "  (Catatan: Ini adalah total seluruh tim mengumpulkan per hari, bukan per CS)\n";
+        $prompt .= "- Trend pertumbuhan: Naik Rp " . number_format($summary['avg_daily_revenue'] * ($summary['growth_rate']/100)) . " dari awal ke akhir periode\n";
+        $prompt .= "- Metode analisis: Regresi linear (melihat seluruh data, bukan hanya hari pertama vs terakhir)\n";
         
         $prompt .= "\nTOP 7 CS PERFORMANCE (rata-rata harian dalam " . $periodInfo['total_days'] . " hari kerja):\n";
         foreach($csPatterns as $index => $cs) {
-            $dailyPerformance = $cs['total_revenue'] / max($cs['work_days_in_period'], 1);
+            // FIX: Gunakan active_days (hari CS aktif), bukan work_days_in_period (total hari kerja)
+            // Contoh: Regina aktif 3 hari dari 5 hari kerja -> 1.515.096 / 3 = 505.032 (BENAR)
+            //         Bukan 1.515.096 / 5 = 303.019 (SALAH)
+            $dailyPerformance = $cs['total_revenue'] / max($cs['active_days'], 1);
             $prompt .= ($index + 1) . ". " . $cs['nama_cs'] . " (" . $cs['tim'] . "): Rp " . number_format($dailyPerformance) . "/hari\n";
         }
         
@@ -611,17 +667,42 @@ Jawab langsung tanpa pembuka:";
             $prompt .= "JAM PRODUKTIF: " . $timePatterns['hour'] . ":00-" . ($timePatterns['hour'] + 2) . ":00\n";
         }
         
-        $prompt .= "\nTUGAS: Buatkan forecasting analysis dengan gaya bahasa islami yang santun untuk lingkungan pondok pesantren:\n";
-        $prompt .= "1. Gunakan ungkapan islami yang sopan (Alhamdulillah, Barakallahu, Masya Allah, InsyaAllah, bi idznillah)\n";
-        $prompt .= "2. Apresiasi CS dengan bahasa yang menghargai tanpa membuat yang lain merasa down\n";
-        $prompt .= "3. Sampaikan proyeksi dengan tawakkal dan optimisme dalam ridho Allah\n";
-        $prompt .= "4. Berikan motivasi dan saran yang membangun dengan pendekatan akhlak\n";
-        $prompt .= "5. Maksimal 4 paragraf, setiap paragraf 1-2 kalimat dengan bahasa hangat\n";
-        $prompt .= "6. JANGAN gunakan kata '7 hari', gunakan '" . $periodInfo['total_days'] . " hari kerja ini'\n";
-        $prompt .= "7. Fokus pada semangat gotong royong dan amanah dalam bertugas\n";
-        $prompt .= "8. Jangan pakai emoji, gunakan bahasa santun seperti 'antum', 'ustadz/ustadzah'\n";
-        $prompt .= "\nCONTOH GAYA: 'Alhamdulillah, performa " . $periodInfo['total_days'] . " hari kerja ini cukup baik atas karunia Allah. Barakallahu untuk antum yang sudah berikhtiar maksimal, dan mari kita saling menguatkan dalam optimisme untuk hari-hari mendatang bi idznillah.'\n";
-        $prompt .= "\nJawab langsung tanpa pembuka:";
+        $prompt .= "\nINSTRUKSI WAJIB (Gaya Ahli Data + Kultur Pesantren):\n";
+        $prompt .= "1. Kalimat PERTAMA: Jelaskan dengan DETAIL dan JELAS\n";
+        $prompt .= "   - Sebutkan 'rata-rata perolehan TIM' (bukan per CS)\n";
+        $prompt .= "   - Nominal: Rp " . number_format($summary['avg_daily_revenue']) . " per hari\n";
+        $prompt .= "   - Konteks: Total seluruh tim dalam " . $periodInfo['total_days'] . " hari kerja\n";
+        $prompt .= "2. Paragraf 2: Jelaskan TREND dengan data konkret\n";
+        $prompt .= "   - Pola pertumbuhan: Naik konsisten atau fluktuatif\n";
+        $prompt .= "   - Angka konkret: Dari Rp X ke Rp Y\n";
+        $prompt .= "3. Paragraf 3: Apresiasi top performers dengan JELAS\n";
+        $prompt .= "   - Sebutkan nama CS dan kontribusinya\n";
+        $prompt .= "   - Gunakan bahasa santun dan tidak merendahkan yang lain\n";
+        $prompt .= "4. Paragraf 4: Proyeksi dan motivasi\n";
+        $prompt .= "   - Proyeksi realistis berdasarkan data\n";
+        $prompt .= "   - Motivasi dengan tawakkal dan semangat\n";
+        $prompt .= "5. Gaya bahasa:\n";
+        $prompt .= "   - Formal seperti AHLI DATA tapi tetap hangat\n";
+        $prompt .= "   - Islami: Alhamdulillah, Barakallahu, InsyaAllah, bi idznillah\n";
+        $prompt .= "   - Panggilan: ustadz/ustadzah, antum\n";
+        $prompt .= "   - JELAS, TERANG, tidak abstrak atau ambigu\n";
+        $prompt .= "6. DILARANG:\n";
+        $prompt .= "   - Kata 'target', '%', angka persentase\n";
+        $prompt .= "   - Bahasa yang membingungkan atau menyesatkan\n";
+        $prompt .= "   - Emoji atau bahasa casual\n\n";
+        
+        $prompt .= "CONTOH BENAR (Ahli Data + Kultur Pesantren):\n";
+        $prompt .= "'Alhamdulillah, berdasarkan analisis data " . $periodInfo['total_days'] . " hari kerja (Senin-Jumat), tim fundraising kita mencatat rata-rata perolehan sebesar Rp " . number_format($summary['avg_daily_revenue']) . " per hari. Angka ini adalah total yang dikumpulkan seluruh tim setiap harinya, alhamdulillah menunjukkan trend yang konsisten meningkat dari hari ke hari.\n\n";
+        $prompt .= "Masya Allah, kita patut bersyukur atas kontribusi signifikan dari Ustadz Halim, Ustadzah Regina, dan rekan-rekan lainnya yang telah berikhtiar dengan penuh amanah. Semoga Allah SWT membalas setiap usaha antum dengan pahala yang berlimpah.\n\n";
+        $prompt .= "InsyaAllah, jika pola ini terus konsisten, proyeksi perolehan di akhir minggu kerja akan mencapai angka yang lebih baik lagi bi idznillah. Mari kita terus menjaga semangat gotong royong dan amanah dalam menjalankan tugas.'\n\n";
+        
+        $prompt .= "CONTOH SALAH:\n";
+        $prompt .= "- 'performa cukup baik...' ❌ (tidak jelas, tidak sebutkan nominal)\n";
+        $prompt .= "- 'rata-rata harian Rp 2,3jt' ❌ (tidak jelaskan ini rata-rata TIM atau per CS)\n";
+        $prompt .= "- 'mencapai 85%...' ❌ (pakai persentase)\n";
+        $prompt .= "- 'growth rate naik...' ❌ (abstrak, tidak konkret)\n\n";
+        
+        $prompt .= "Jawab langsung tanpa pembuka:";
         
         // Log prompt yang dikirim ke Gemini
         \Log::info('=== PROMPT YANG DIKIRIM KE GEMINI ===');
@@ -653,5 +734,206 @@ Jawab langsung tanpa pembuka:";
     {
         $summary = $data['summary_metrics'];
         return "Forecasting AI sedang tidak tersedia. Rata-rata harian: Rp " . number_format($summary['avg_daily_revenue']) . ". Silakan coba lagi dalam beberapa saat untuk mendapat insights AI yang lebih detail.";
+    }
+    
+    /**
+     * ============================================
+     * MONTHLY FORECASTING AI
+     * ============================================
+     */
+    
+    /**
+     * Call Gemini API for MONTHLY forecasting insights
+     */
+    private function callGeminiAPIForMonthlyForecasting($data)
+    {
+        \Log::info('=== MONTHLY FORECASTING TO GEMINI ===');
+        \Log::info('Current Month: ' . $data['current_month']['month']);
+        \Log::info('Active CS: ' . $data['cs_activity_analysis']['active_count'] . '/' . $data['cs_activity_analysis']['total_cs']);
+        \Log::info('MoM Growth: ' . $data['trend_analysis']['mom_growth'] . '%');
+        
+        try {
+            $prompt = $this->buildMonthlyForecastingPrompt($data);
+            
+            $response = Http::timeout(25)->post($this->baseUrl . '?key=' . $this->apiKey, [
+                'contents' => [
+                    [
+                        'parts' => [
+                            ['text' => $prompt]
+                        ]
+                    ]
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.7,
+                    'topK' => 40,
+                    'topP' => 0.95,
+                    'maxOutputTokens' => 1500,
+                ]
+            ]);
+            
+            if ($response->successful()) {
+                $result = $response->json();
+                if (isset($result['candidates'][0]['content']['parts'][0]['text'])) {
+                    $generatedText = $result['candidates'][0]['content']['parts'][0]['text'];
+                    \Log::info('MONTHLY FORECASTING AI RESPONSE: ' . $generatedText);
+                    return $this->cleanupResponse($generatedText);
+                }
+            }
+            
+            \Log::warning('Gemini API failed for monthly forecasting', ['response' => $response->body()]);
+            return $this->getMonthlyForecastingFallback($data);
+            
+        } catch (\Exception $e) {
+            \Log::error('Gemini API error for monthly forecasting: ' . $e->getMessage());
+            return $this->getMonthlyForecastingFallback($data);
+        }
+    }
+    
+    /**
+     * Build prompt untuk monthly forecasting - Professional + Islamic
+     */
+    private function buildMonthlyForecastingPrompt($data)
+    {
+        $current = $data['current_month'];
+        $last = $data['last_month'];
+        $csActivity = $data['cs_activity_analysis'];
+        $trend = $data['trend_analysis'];
+        $coaching = $data['coaching_insights'];
+        $period = $data['period_analysis'];
+        
+        $prompt = "⚠️ ATURAN WAJIB - HARUS DIIKUTI:\n";
+        $prompt .= "1. HARUS JELAS dan DETAIL seperti ahli data scientist\n";
+        $prompt .= "2. WAJIB sebutkan KONTEKS dan NOMINAL KONKRET\n";
+        $prompt .= "3. DILARANG gunakan '%', 'target', atau jargon teknis\n";
+        $prompt .= "4. Gunakan bahasa SANTUN dengan kultur pondok pesantren\n";
+        $prompt .= "5. Fokus pada COACHING dan ACTIONABLE insights\n\n";
+        
+        $prompt .= "Anda adalah AHLI DATA ANALYST untuk fundraising pondok pesantren.\n\n";
+        
+        $prompt .= "=== DATA PERFORMA BULAN INI ===\n";
+        $prompt .= "Bulan: " . $current['month'] . "\n";
+        $prompt .= "Total perolehan: Rp " . number_format($current['total_revenue']) . "\n";
+        $prompt .= "Hari aktif sejauh ini: " . $current['active_days'] . " hari (dari " . $period['days_so_far'] . " hari berjalan)\n";
+        $prompt .= "Rata-rata perolehan TIM per hari: Rp " . number_format($current['avg_daily_revenue']) . "\n";
+        $prompt .= "  (Catatan: Total seluruh tim per hari, bukan per CS)\n";
+        $prompt .= "CS aktif bulan ini: " . $current['active_cs'] . " ustadz/ustadzah\n";
+        $prompt .= "Total donatur unik: " . $current['unique_donors'] . " donatur\n\n";
+        
+        $prompt .= "=== PERBANDINGAN BULAN LALU ===\n";
+        $prompt .= "Bulan lalu (" . $last['month'] . "): Rp " . number_format($last['total_revenue']) . " total\n";
+        $prompt .= "Rata-rata harian bulan lalu: Rp " . number_format($last['avg_daily_revenue']) . "\n";
+        $prompt .= "Pertumbuhan (Month-over-Month): " . ($trend['mom_growth'] > 0 ? "Naik" : "Turun") . " Rp " . number_format(abs($current['avg_daily_revenue'] - $last['avg_daily_revenue'])) . " per hari\n";
+        $prompt .= "Trend: " . $trend['trend_direction'] . "\n\n";
+        
+        $prompt .= "=== ANALISIS AKTIVITAS CS ===\n";
+        $prompt .= "Total CS terdaftar: " . $csActivity['total_cs'] . " CS\n";
+        $prompt .= "Aktif konsisten: " . $csActivity['active_count'] . " CS (" . $csActivity['active_rate'] . "% dari total)\n";
+        $prompt .= "Partial (tidak konsisten): " . $csActivity['partial_count'] . " CS\n";
+        $prompt .= "Tidak aktif: " . $csActivity['inactive_count'] . " CS\n\n";
+        
+        if(isset($coaching['top_performers'])) {
+            $prompt .= "=== TOP PERFORMERS BULAN INI ===\n";
+            foreach($coaching['top_performers']['data'] as $i => $cs) {
+                $prompt .= ($i+1) . ". " . $cs['nama_cs'] . " (" . $cs['tim'] . ")\n";
+                $prompt .= "   Total: Rp " . number_format($cs['total_revenue']) . "\n";
+                $prompt .= "   Rata-rata harian: Rp " . number_format($cs['avg_daily']) . "\n";
+                $prompt .= "   Hari aktif: " . $cs['active_days'] . " hari (" . $cs['activity_rate'] . "%)\n";
+            }
+            $prompt .= "\n";
+        }
+        
+        if(isset($coaching['partial_cs'])) {
+            $prompt .= "=== CS YANG PERLU PENDAMPINGAN ===\n";
+            $prompt .= "Jumlah: " . $coaching['partial_cs']['count'] . " CS\n";
+            $prompt .= "Contoh: " . implode(', ', array_slice($coaching['partial_cs']['names'], 0, 3)) . "\n";
+            $prompt .= "Insight: " . $coaching['partial_cs']['message'] . "\n\n";
+        }
+        
+        if(isset($coaching['inactive_cs'])) {
+            $prompt .= "=== CS TIDAK AKTIF ===\n";
+            $prompt .= "Jumlah: " . $coaching['inactive_cs']['count'] . " CS\n";
+            $prompt .= "Contoh: " . implode(', ', array_slice($coaching['inactive_cs']['names'], 0, 3)) . "\n";
+            $prompt .= "Insight: " . $coaching['inactive_cs']['message'] . "\n\n";
+        }
+        
+        $prompt .= "=== PROYEKSI BULAN DEPAN ===\n";
+        $prompt .= "Berdasarkan trend 3 bulan: " . $trend['trend_direction'] . "\n";
+        $prompt .= "Proyeksi rata-rata harian: Rp " . number_format($trend['projected_daily_avg_next_month']) . "\n";
+        $prompt .= "Peningkatan yang dibutuhkan: Rp " . number_format($trend['required_increase']) . " per hari\n\n";
+        
+        $prompt .= "=== INSTRUKSI PENULISAN (WAJIB!) ===\n\n";
+        $prompt .= "Tulis insight dalam 4 PARAGRAF dengan struktur:\n\n";
+        
+        $prompt .= "PARAGRAF 1 - EXECUTIVE SUMMARY (Monthly Performance):\n";
+        $prompt .= "- Mulai dengan 'Alhamdulillah' atau 'Bismillah'\n";
+        $prompt .= "- Sebutkan bulan, total perolehan, rata-rata harian TIM\n";
+        $prompt .= "- WAJIB jelaskan 'rata-rata TIM per hari' artinya total seluruh tim\n";
+        $prompt .= "- Bandingkan dengan bulan lalu (naik/turun berapa Rupiah)\n";
+        $prompt .= "- Jangan gunakan %, gunakan nominal Rupiah\n";
+        $prompt .= "Contoh: 'Alhamdulillah, di bulan " . $current['month'] . " tim fundraising kita mencatat total perolehan sebesar Rp " . number_format($current['total_revenue']) . ". Rata-rata perolehan tim per hari adalah Rp " . number_format($current['avg_daily_revenue']) . " - ini adalah total yang dikumpulkan seluruh tim setiap harinya. Dibandingkan bulan lalu, ada " . ($trend['mom_growth'] > 0 ? "peningkatan" : "penurunan") . " sebesar Rp " . number_format(abs($current['avg_daily_revenue'] - $last['avg_daily_revenue'])) . " per hari.'\n\n";
+        
+        $prompt .= "PARAGRAF 2 - APRESIASI TOP PERFORMERS:\n";
+        $prompt .= "- Gunakan 'Masya Allah' untuk pembuka\n";
+        $prompt .= "- Sebutkan nama CS dengan gelar ustadz/ustadzah\n";
+        $prompt .= "- WAJIB sebutkan nominal rata-rata harian MEREKA (bukan tim)\n";
+        $prompt .= "- Jelaskan kontribusi spesifik (total dan rata-rata)\n";
+        $prompt .= "- Doa untuk mereka: 'Semoga Allah membalas...'\n";
+        $prompt .= "- SOPAN, tidak merendahkan yang lain\n";
+        $prompt .= "Contoh: 'Masya Allah, kita patut memberikan apresiasi kepada Ustadz/Ustadzah [NAMA] dengan rata-rata perolehan pribadi Rp [NOMINAL] per hari, yang berkontribusi sangat baik untuk capaian tim. Semoga Allah SWT membalas setiap usaha antum dengan pahala yang berlimpah.'\n\n";
+        
+        $prompt .= "PARAGRAF 3 - COACHING UNTUK CS PARTIAL/INACTIVE (Sopan & Supportive):\n";
+        if($csActivity['partial_count'] > 0 || $csActivity['inactive_count'] > 0) {
+            $prompt .= "- Gunakan bahasa SANGAT SOPAN dan SUPPORTIVE\n";
+            $prompt .= "- JANGAN menyalahkan atau merendahkan\n";
+            $prompt .= "- Fokus pada bantuan dan support, bukan kritik\n";
+            $prompt .= "- Gunakan kata: 'InsyaAllah bisa lebih baik', 'mari kita bantu bersama'\n";
+            if($csActivity['partial_count'] > 0) {
+                $prompt .= "- Ada " . $csActivity['partial_count'] . " CS yang aktivitasnya belum konsisten\n";
+            }
+            if($csActivity['inactive_count'] > 0) {
+                $prompt .= "- Ada " . $csActivity['inactive_count'] . " CS yang belum aktif bulan ini\n";
+            }
+            $prompt .= "Contoh: 'Untuk beberapa rekan yang aktivitasnya belum optimal bulan ini, InsyaAllah kita bisa saling support dan berbagi tips agar bisa mencapai potensi maksimal. Barakallahu, mungkin ada kendala yang bisa kita bantu selesaikan bersama. Mari kita jadikan ini momentum untuk saling menguatkan dan tumbuh bersama.'\n\n";
+        } else {
+            $prompt .= "- Jika semua CS aktif, apresiasi komitmen tim\n";
+            $prompt .= "Contoh: 'Alhamdulillah, komitmen tim sangat baik dengan tingkat aktivitas yang tinggi. Semoga konsistensi ini terus terjaga.'\n\n";
+        }
+        
+        $prompt .= "PARAGRAF 4 - PROYEKSI & MOTIVASI:\n";
+        $prompt .= "- Proyeksi bulan depan berdasarkan data\n";
+        $prompt .= "- JANGAN gunakan %, gunakan nominal Rupiah\n";
+        $prompt .= "- Berikan motivasi dengan tawakkal\n";
+        $prompt .= "- Gunakan: 'Bi idznillah', 'InsyaAllah'\n";
+        $prompt .= "- Action items yang konkret dan achievable\n";
+        $prompt .= "Contoh: 'Bi idznillah, jika konsistensi ini terus dijaga, proyeksi bulan depan bisa mencapai rata-rata Rp " . number_format($trend['projected_daily_avg_next_month']) . " per hari. InsyaAllah dengan sedikit peningkatan sebesar Rp " . number_format($trend['required_increase']) . " per hari, target ini bisa tercapai. Mari kita terus berdoa, berusaha, dan saling support dalam menjalankan amanah ini.'\n\n";
+        
+        $prompt .= "GAYA BAHASA:\n";
+        $prompt .= "✓ Formal tapi hangat seperti data analyst yang paham kultur pesantren\n";
+        $prompt .= "✓ Islami: Alhamdulillah, Masya Allah, Barakallahu, InsyaAllah, Bi idznillah\n";
+        $prompt .= "✓ Panggilan: Ustadz/Ustadzah, antum, rekan-rekan\n";
+        $prompt .= "✓ JELAS, DETAIL, KONKRET (nominal Rupiah, bukan %)\n";
+        $prompt .= "✓ SOPAN untuk semua pihak (top performers maupun yang perlu coaching)\n";
+        $prompt .= "✓ ACTIONABLE - ada langkah konkret yang bisa dilakukan\n\n";
+        
+        $prompt .= "DILARANG:\n";
+        $prompt .= "✗ Persentase (%), gunakan nominal Rupiah\n";
+        $prompt .= "✗ Kata 'target' - gunakan 'proyeksi', 'harapan', 'potensi'\n";
+        $prompt .= "✗ Bahasa yang menyalahkan atau merendahkan\n";
+        $prompt .= "✗ Bahasa teknis atau jargon yang membingungkan\n";
+        $prompt .= "✗ Emoji atau bahasa casual\n";
+        $prompt .= "✗ Angka yang tidak jelas konteksnya\n\n";
+        
+        $prompt .= "Tulis insight sekarang dengan mengikuti 4 paragraf di atas!\n";
+        
+        return $prompt;
+    }
+    
+    /**
+     * Fallback untuk monthly forecasting
+     */
+    private function getMonthlyForecastingFallback($data)
+    {
+        $current = $data['current_month'];
+        return "Alhamdulillah, di bulan " . $current['month'] . " tim mencatat rata-rata perolehan sebesar Rp " . number_format($current['avg_daily_revenue']) . " per hari. AI insights sedang tidak tersedia. Silakan coba lagi dalam beberapa saat untuk analisis yang lebih detail.";
     }
 }

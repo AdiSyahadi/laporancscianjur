@@ -14,12 +14,12 @@ class HomeController extends Controller
     {
         $today = Carbon::today();
 
-        // Data performa CS untuk hari ini
+        // Data performa CS untuk hari ini - JOIN dengan target untuk ambil tim
         $csPerformances = DB::table('laporans')
             ->leftJoin('target_harian_cs', 'laporans.nama_cs', '=', 'target_harian_cs.nama_cs')
             ->select(
                 'laporans.nama_cs',
-                'laporans.tim',
+                DB::raw('COALESCE(target_harian_cs.tim, laporans.tim) as tim'),  // Prioritas tim dari target
                 DB::raw('MIN(laporans.id) as id'),
                 DB::raw('COALESCE(SUM(laporans.jml_perolehan), 0) as total_perolehan'),
                 DB::raw("
@@ -35,7 +35,7 @@ class HomeController extends Controller
                 'target_harian_cs.target_harian'
             )
             ->whereDate('laporans.tanggal', $today)
-            ->groupBy('laporans.nama_cs', 'laporans.tim', 'target_harian_cs.target_harian')
+            ->groupBy('laporans.nama_cs', 'target_harian_cs.tim', 'laporans.tim', 'target_harian_cs.target_harian')
             ->orderByDesc('total_perolehan')
             ->limit(25)
             ->get();
@@ -77,12 +77,12 @@ class HomeController extends Controller
             return $cs->target_harian > 0 && $cs->total_perolehan >= $cs->target_harian;
         })->count();
         
-        // Target harian keseluruhan - SAFETY CHECK untuk table target_harian_cs
+        // Target harian keseluruhan - SEMUA CS (bukan hanya yang aktif)
         $total_target_harian = 0;
         try {
-            $total_target_harian = DB::table('target_harian_cs')
-                ->whereIn('nama_cs', $csPerformances->pluck('nama_cs'))
-                ->sum('target_harian');
+            // PERBAIKAN: Hitung target SEMUA CS, bukan hanya yang aktif
+            // Ini lebih realistis karena target tim adalah tanggung jawab bersama
+            $total_target_harian = DB::table('target_harian_cs')->sum('target_harian');
         } catch (\Exception $e) {
             // Log error tapi jangan crash app
             \Log::info('Table target_harian_cs not found, using default values');
@@ -119,25 +119,41 @@ class HomeController extends Controller
             }
         }
 
-        // ADDITIVE: Generate Forecasting Insights
+        // ADDITIVE: Generate Forecasting Insights (MONTHLY MODE)
         $forecasting_insight = '';
         $forecasting_summary = [];
         try {
             $forecastingService = new ForecastingDataService();
-            $forecastingData = $forecastingService->gatherForecastingData(7);
+            $forecastingData = $forecastingService->gatherForecastingData(true); // true = monthly mode
             $forecasting_insight = $geminiService->generateForecastingInsight($forecastingData);
             
-            // Extract summary data untuk display di card
-            $forecasting_summary = [
-                'total_cs_7day' => $forecastingData['summary_metrics']['active_cs_count'],
-                'avg_daily_7day' => $forecastingData['summary_metrics']['avg_daily_revenue'], 
-                'growth_7day' => $forecastingData['summary_metrics']['growth_rate'],
-                'confidence_level' => 85 // Default confidence
-            ];
+            // Extract summary data untuk display di card (MONTHLY)
+            if(isset($forecastingData['current_month'])) {
+                // Monthly mode
+                $currentMonth = $forecastingData['current_month'];
+                $trendAnalysis = $forecastingData['trend_analysis'];
+                
+                $forecasting_summary = [
+                    'total_cs_monthly' => $currentMonth['active_cs'],
+                    'avg_daily_monthly' => $currentMonth['avg_daily_revenue'], 
+                    'mom_growth' => $trendAnalysis['mom_growth'],
+                    'trend_direction' => $trendAnalysis['trend_direction'],
+                    'active_rate' => $forecastingData['cs_activity_analysis']['active_rate']
+                ];
+            } else {
+                // Legacy weekly mode fallback
+                $forecasting_summary = [
+                    'total_cs_7day' => $forecastingData['summary_metrics']['active_cs_count'],
+                    'avg_daily_7day' => $forecastingData['summary_metrics']['avg_daily_revenue'], 
+                    'growth_7day' => $forecastingData['summary_metrics']['growth_rate'],
+                    'confidence_level' => 85
+                ];
+            }
         } catch (\Exception $e) {
-            $forecasting_insight = "Sedang mengumpulkan data historis untuk analisis prediktif. Insights forecasting akan tersedia setelah minimal 3 hari data operasional.";
+            \Log::error('Forecasting error: ' . $e->getMessage());
+            $forecasting_insight = "Sedang mengumpulkan data historis untuk analisis prediktif. Insights forecasting akan tersedia setelah minimal 7 hari data operasional.";
             $forecasting_summary = [
-                'total_cs_7day' => $jumlah_csAktif,
+                'total_cs_monthly' => $jumlah_csAktif,
                 'avg_daily_7day' => 0,
                 'growth_7day' => 0,
                 'confidence_level' => 0
