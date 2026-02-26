@@ -7,7 +7,7 @@
   <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
   <link rel="manifest" href="{{ asset('/manifest.json') }}">
   <title>Laporan Perolehan CS</title>
-  <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+  <link rel="stylesheet" href="{{ asset('css/styles17.css') }}" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     body { background: #f5f7fa; }
@@ -273,6 +273,7 @@
             <option value="CHANNELING">CHANNELING</option>
             <option value="PARTNERSHIP">PARTNERSHIP</option>
             <option value="DONASI ONLINE">DONASI ONLINE</option>
+            <option value="DONASI ONLINE">INNOVASIA</option>
         </select>
 
           <label for="channel"><i class="bi bi-cart-fill"></i> E-Commerce</label>
@@ -358,17 +359,27 @@
           .then(response => response.json())
           .then(data => {
             if (data && Object.keys(data).length > 0) {
-              document.getElementById('kat_donatur').value = data.kat_donatur || '';
-              document.getElementById('did').value = data.did || '';
-              document.getElementById('nama_donatur').value = data.nama_donatur || '';
-              document.getElementById('jenis_kelamin').value = data.jenis_kelamin || '';
-              document.getElementById('email').value = data.email || '';
-              document.getElementById('alamat').value = data.alamat || '';
-              document.getElementById('sosmed_account').value = data.sosmed_account || '';
-              document.getElementById('program').value = data.program || '';
-              document.getElementById('channel').value = data.channel || '';
-              document.getElementById('fundraiser').value = data.fundraiser || '';
-              document.getElementById('keterangan').value = data.keterangan || '';
+              // Set values untuk field yang ada
+              const fieldMap = {
+                'kat_donatur': data.kat_donatur,
+                'did': data.did,
+                'nama_donatur': data.nama_donatur,
+                'jenis_kelamin': data.jenis_kelamin,
+                'email': data.email,
+                'alamat': data.alamat,
+                'sosmed_account': data.sosmed_account,
+                'program': data.program,
+                'channel': data.channel,
+                'fundraiser': data.fundraiser,
+                'keterangan': data.keterangan
+              };
+              
+              Object.keys(fieldMap).forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                  field.value = fieldMap[fieldId] || '';
+                }
+              });
             } else {
               clearFormFields();
             }
@@ -385,17 +396,11 @@
   }
 
   function clearFormFields() {
-    document.getElementById('kat_donatur').value = '';
-    document.getElementById('did').value = '';
-    document.getElementById('nama_donatur').value = '';
-    document.getElementById('jenis_kelamin').value = '';
-    document.getElementById('email').value = '';
-    document.getElementById('alamat').value = '';
-    document.getElementById('sosmed_account').value = '';
-    document.getElementById('program').value = '';
-    document.getElementById('channel').value = '';
-    document.getElementById('fundraiser').value = '';
-    document.getElementById('keterangan').value = '';
+    const fields = ['kat_donatur', 'did', 'nama_donatur', 'jenis_kelamin', 'email', 'alamat', 'sosmed_account', 'program', 'channel', 'fundraiser', 'keterangan'];
+    fields.forEach(fieldId => {
+      const field = document.getElementById(fieldId);
+      if (field) field.value = '';
+    });
   }
 
   // === Format ribuan untuk input jml_perolehan ===

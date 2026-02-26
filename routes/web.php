@@ -15,6 +15,12 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\CsBlockController;
+
+// PWA Splash Screen (Public - No Auth)
+Route::get('/splash', function () {
+    return response()->file(public_path('splash.html'));
+})->name('splash');
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -140,6 +146,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/partnership', [PartnershipController::class, 'create'])->name('partnership.create');
     Route::post('/partnership', [PartnershipController::class, 'store'])->name('partnership.store');
 
+    // CS Blocking Routes
+    Route::get('/blokir-cs', [CsBlockController::class, 'index'])->name('blokir-cs');
+    Route::post('/blokir-cs', [CsBlockController::class, 'store'])->name('blokir-cs.store');
+    Route::get('/status-cs', [CsBlockController::class, 'statusIndex'])->name('status-cs');
+    Route::put('/status-cs/{id}', [CsBlockController::class, 'update'])->name('status-cs.update');
+    Route::delete('/status-cs/{id}', [CsBlockController::class, 'destroy'])->name('status-cs.destroy');
+
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -158,6 +171,8 @@ Route::middleware(['auth'])->group(function () {
     // Chatbot AI
     Route::get('/chatbot', [HomeController::class, 'chatbot'])->name('chatbot');
     Route::post('/chatbot/chat', [ChatbotController::class, 'chat'])->name('chatbot.chat');
+    Route::post('/chatbot/clear-history', [ChatbotController::class, 'clearHistory'])->name('chatbot.clear');
+    Route::post('/chatbot/get-history', [ChatbotController::class, 'getHistory'])->name('chatbot.history');
 });
 
 // Test realtime forecasting

@@ -326,7 +326,7 @@
       <div class="profile-header">
         <div class="profile-photo-wrapper">
           @if($user->profile_photo)
-            <img src="{{ asset('storage/' . $user->profile_photo) }}" alt="Profile Photo" class="profile-photo">
+            <img src="{{ 'https://abbarat.abdashboard.com/' . $user->profile_photo }}" alt="Profile Photo" class="profile-photo">
           @else
             <div class="profile-photo-placeholder">
               {{ strtoupper(substr($user->name, 0, 1)) }}

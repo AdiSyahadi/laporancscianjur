@@ -12,11 +12,33 @@ class ChatbotController extends Controller
     public function chat(Request $request)
     {
         $userMessage = $request->input('message');
+        $sessionId = $request->input('session_id'); // Frontend kirim session ID
         
         if (empty($userMessage)) {
             return response()->json([
                 'error' => 'Message is required'
             ], 400);
+        }
+        
+        // === CONVERSATION MEMORY SYSTEM ===
+        // Generate or use existing session ID
+        if (empty($sessionId)) {
+            $sessionId = 'chat_' . uniqid() . '_' . time();
+        }
+        
+        // Get conversation history from session (last 10 messages)
+        $conversationHistory = session()->get("chatbot.{$sessionId}.history", []);
+        
+        // Add current user message to history
+        $conversationHistory[] = [
+            'role' => 'user',
+            'message' => $userMessage,
+            'timestamp' => now()->toDateTimeString()
+        ];
+        
+        // Keep only last 10 messages (5 exchanges) to avoid token limit
+        if (count($conversationHistory) > 10) {
+            $conversationHistory = array_slice($conversationHistory, -10);
         }
 
         // === STEP 1: Aggregate ALL data once (SUPER POWERFUL & DYNAMIC) ===
@@ -161,11 +183,83 @@ class ChatbotController extends Controller
         $month_friday_total = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->whereRaw('WEEKDAY(tanggal) = 4')->sum('jml_perolehan');
         $month_friday_donatur = DB::table('laporans')->whereDate('tanggal', '>=', $thisMonthStart)->whereRaw('WEEKDAY(tanggal) = 4')->count(DB::raw('DISTINCT no_hp'));
 
+        // === DETECT NAMA CS dalam pertanyaan (NEW!) ===
+        $detectedCS = null;
+        $csData = [];
+        
+        // Get all unique CS names untuk matching
+        $allCSNames = DB::table('laporans')
+            ->distinct()
+            ->pluck('nama_cs')
+            ->filter()
+            ->toArray();
+        
+        // Check if user message contains any CS name (case insensitive)
+        $userMessageLower = strtolower($userMessage);
+        foreach ($allCSNames as $csName) {
+            if (stripos($userMessageLower, strtolower($csName)) !== false) {
+                $detectedCS = $csName;
+                break;
+            }
+        }
+        
+        // If CS detected, get their performance data
+        if ($detectedCS) {
+            // Today data for this CS
+            $csData['today'] = DB::table('laporans')
+                ->select(
+                    DB::raw('SUM(jml_perolehan) as total_perolehan'),
+                    DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'),
+                    DB::raw('COUNT(*) as jumlah_transaksi')
+                )
+                ->where('nama_cs', $detectedCS)
+                ->whereDate('tanggal', $today)
+                ->first();
+            
+            // Week data for this CS
+            $csData['week'] = DB::table('laporans')
+                ->select(
+                    DB::raw('SUM(jml_perolehan) as total_perolehan'),
+                    DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'),
+                    DB::raw('COUNT(*) as jumlah_transaksi')
+                )
+                ->where('nama_cs', $detectedCS)
+                ->whereDate('tanggal', '>=', $thisWeekStart)
+                ->first();
+            
+            // Month data for this CS
+            $csData['month'] = DB::table('laporans')
+                ->select(
+                    DB::raw('SUM(jml_perolehan) as total_perolehan'),
+                    DB::raw('COUNT(DISTINCT no_hp) as jumlah_donatur'),
+                    DB::raw('COUNT(*) as jumlah_transaksi')
+                )
+                ->where('nama_cs', $detectedCS)
+                ->whereDate('tanggal', '>=', $thisMonthStart)
+                ->first();
+            
+            // Get CS rank today
+            $todayRanking = DB::table('laporans')
+                ->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'))
+                ->whereDate('tanggal', $today)
+                ->groupBy('nama_cs')
+                ->orderByDesc('total_perolehan')
+                ->get();
+            
+            $csRankToday = $todayRanking->search(function($item) use ($detectedCS) {
+                return $item->nama_cs === $detectedCS;
+            });
+            
+            $csData['rank_today'] = $csRankToday !== false ? ($csRankToday + 1) : null;
+            $csData['total_cs_today'] = $todayRanking->count();
+        }
+
         // === Aggregated data ready - SUPER POWERFUL! ===
         \Log::info('Chatbot SUPER aggregated data:', [
             'today' => ['total' => $today_total_donasi, 'donatur' => $today_jumlah_donatur, 'cs_aktif' => $today_jumlah_csAktif],
             'week' => ['total' => $week_total_donasi, 'donatur' => $week_jumlah_donatur, 'cs_aktif' => $week_jumlah_csAktif],
-            'month' => ['total' => $month_total_donasi, 'donatur' => $month_jumlah_donatur, 'cs_aktif' => $month_jumlah_csAktif]
+            'month' => ['total' => $month_total_donasi, 'donatur' => $month_jumlah_donatur, 'cs_aktif' => $month_jumlah_csAktif],
+            'detected_cs' => $detectedCS
         ]);
 
         // === STEP 2: Prepare SUPER POWERFUL context for Gemini ===
@@ -174,6 +268,25 @@ class ChatbotController extends Controller
         $context .= "2. ONLY use NOMINAL amounts: 'Rp 500 ribu', 'naik Rp 600 ribu', 'turun Rp 1,5 juta'\n";
         $context .= "3. NO 'TODAY/WEEK/MONTH' - use 'hari ini/minggu ini/bulan ini'\n";
         $context .= "4. Comparison MUST be nominal difference: 'kemarin Rp 2 juta, hari ini Rp 500 ribu (turun Rp 1,5 juta)'\n\n";
+        
+        // === ADD CONVERSATION HISTORY TO CONTEXT ===
+        if (count($conversationHistory) > 1) {
+            $context .= "=== RIWAYAT PERCAKAPAN (Conversation History) ===\n";
+            $context .= "⚠️ PENTING: User sedang melanjutkan percakapan. Pahami konteks dari chat sebelumnya!\n\n";
+            
+            // Add previous messages (exclude current message yang baru ditambahkan)
+            $previousMessages = array_slice($conversationHistory, 0, -1);
+            foreach ($previousMessages as $msg) {
+                $role = $msg['role'] === 'user' ? 'User' : 'Kamu (Sakhi AI)';
+                $context .= "{$role}: {$msg['message']}\n";
+            }
+            
+            $context .= "\n💡 CARA GUNAKAN HISTORY:\n";
+            $context .= "- Kalau user bilang 'bagaimana dengan kemarin?' atau 'itu siapa?' → Lihat chat sebelumnya untuk context\n";
+            $context .= "- Kalau user tanya follow-up (contoh: 'terus yang minggu ini?') → Pahami topik dari chat sebelumnya\n";
+            $context .= "- Kalau user pakai kata ganti (dia, itu, yang tadi) → Rujuk ke history untuk tahu maksudnya\n";
+            $context .= "- Tetap natural, jangan ulang-ulang info yang sudah disebutkan kecuali diminta\n\n";
+        }
         
         $context .= "Kamu adalah Sakhi AI, asisten cerdas untuk AB Barat, organisasi pengelola donasi dari lingkungan pondok pesantren.\n\n";
         
@@ -261,6 +374,53 @@ class ChatbotController extends Controller
             $context .= "Top Produk: " . $month_top_produk->pluck('nama_produk')->take(3)->implode(', ') . "\n";
         }
 
+        // === DATA INDIVIDUAL CS (jika terdeteksi dalam pertanyaan) ===
+        if ($detectedCS && !empty($csData)) {
+            $context .= "\n=== 🎯 DATA INDIVIDU CS: {$detectedCS} ===\n";
+            $context .= "⚠️ PENTING: Ini data PRIBADI CS {$detectedCS}, gunakan untuk jawab pertanyaan personal seperti 'berapa perolehan saya', 'gimana performa saya', dll.\n\n";
+            
+            // Hari ini
+            if ($csData['today'] && $csData['today']->total_perolehan > 0) {
+                $context .= "📅 HARI INI ({$today->format('d M Y')}):\n";
+                $context .= "  - Total Perolehan: Rp " . number_format($csData['today']->total_perolehan, 0, ',', '.') . "\n";
+                $context .= "  - Jumlah Donatur: {$csData['today']->jumlah_donatur} orang\n";
+                $context .= "  - Jumlah Transaksi: {$csData['today']->jumlah_transaksi}x\n";
+                if ($csData['rank_today']) {
+                    $context .= "  - Ranking: Peringkat {$csData['rank_today']} dari {$csData['total_cs_today']} CS aktif\n";
+                }
+            } else {
+                $context .= "📅 HARI INI: Belum ada perolehan\n";
+            }
+            
+            // Minggu ini
+            if ($csData['week'] && $csData['week']->total_perolehan > 0) {
+                $context .= "\n📊 MINGGU INI (sejak {$thisWeekStart->format('d M')}):\n";
+                $context .= "  - Total Perolehan: Rp " . number_format($csData['week']->total_perolehan, 0, ',', '.') . "\n";
+                $context .= "  - Jumlah Donatur: {$csData['week']->jumlah_donatur} orang\n";
+                $context .= "  - Jumlah Transaksi: {$csData['week']->jumlah_transaksi}x\n";
+            } else {
+                $context .= "\n📊 MINGGU INI: Belum ada perolehan\n";
+            }
+            
+            // Bulan ini
+            if ($csData['month'] && $csData['month']->total_perolehan > 0) {
+                $context .= "\n📈 BULAN INI (sejak {$thisMonthStart->format('d M')}):\n";
+                $context .= "  - Total Perolehan: Rp " . number_format($csData['month']->total_perolehan, 0, ',', '.') . "\n";
+                $context .= "  - Jumlah Donatur: {$csData['month']->jumlah_donatur} orang\n";
+                $context .= "  - Jumlah Transaksi: {$csData['month']->jumlah_transaksi}x\n";
+            } else {
+                $context .= "\n📈 BULAN INI: Belum ada perolehan\n";
+            }
+            
+            $context .= "\n💡 CARA MENJAWAB PERTANYAAN PERSONAL CS:\n";
+            $context .= "- Kalau tanya 'berapa perolehan saya hari ini?' → Pakai data HARI INI di atas\n";
+            $context .= "- Kalau tanya 'gimana performa saya minggu ini?' → Pakai data MINGGU INI di atas\n";
+            $context .= "- Kalau tanya 'perolehan bulan ini?' → Pakai data BULAN INI di atas\n";
+            $context .= "- Kalau tanya umum tanpa sebutkan periode → Sebutkan KETIGA periode (hari ini, minggu ini, bulan ini)\n";
+            $context .= "- Sampaikan dengan hangat dan supportif, highlight pencapaian positif!\n";
+            $context .= "- Kalau perolehan 0 atau belum ada → Jawab dengan motivasi, jangan negatif\n\n";
+        }
+
         $context .= "\nCONTOH JAWABAN NATURAL DENGAN MARKDOWN:\n";
         $context .= "User: 'gimana hari ini?'\n";
         $context .= "❌ SALAH (mengarang target): 'Alhamdulillah, hari ini kita mencapai 101% dari target yang ditetapkan...'\n";
@@ -289,6 +449,14 @@ class ChatbotController extends Controller
         $context .= "❌ SALAH (kurang detail): 'Bulan ini 26 CS aktif.'\n";
         $context .= "✅ BENAR (lengkap 3 periode): 'Alhamdulillah, **hari ini ada {$today_jumlah_csAktif} CS** yang aktif. **Minggu ini {$week_jumlah_csAktif} CS** sudah berkontribusi. **Bulan ini total {$month_jumlah_csAktif} CS** yang aktif. Semoga konsistensi terus terjaga!'\n";
         $context .= "✅ BENAR (dengan perbandingan): 'Hari ini **{$today_jumlah_csAktif} CS** sudah bergerak, minggu ini **{$week_jumlah_csAktif} CS**, dan bulan ini **{$month_jumlah_csAktif} CS** total. MasyaAllah, semangatnya cukup bagus!'\n\n";
+        
+        $context .= "User: 'berapa perolehan saya hari ini Ahmad?' atau 'gimana performa saya minggu ini?'\n";
+        $context .= "❌ SALAH (pakai data aggregate): 'Total hari ini Rp 500 ribu...'\n";
+        $context .= "❌ SALAH (bilang ga ada data padahal ada): 'Maaf, saya tidak punya data khusus untuk kamu.'\n";
+        $context .= "✅ BENAR (pakai data individual CS): 'Alhamdulillah, **hari ini kamu sudah dapat Rp 350 ribu** dari 4 donatur dengan 6 transaksi! Minggu ini **totalnya Rp 1,2 juta** (18 donatur), dan **bulan ini Rp 4,5 juta** dari 52 donatur. MasyaAllah, konsisten banget! 💪'\n";
+        $context .= "✅ BENAR (dengan ranking): 'MasyaAllah, **hari ini kamu di peringkat 3** dengan perolehan **Rp 420 ribu** dari 5 donatur! Minggu ini **total Rp 1,8 juta**, bulan ini **Rp 5,2 juta**. Alhamdulillah, performanya solid!'\n";
+        $context .= "✅ BENAR (kalau belum ada): 'Hari ini belum ada perolehan yang masuk. Tapi tenang, minggu ini **sudah Rp 850 ribu** dan bulan ini **total Rp 3,4 juta**. Semangat, pasti ada rezekinya!'\n\n";
+        
         
         $context .= "User: 'hi'\n";
         $context .= "❌ SALAH (langsung kasih data): 'Halo! Total donasi hari ini Rp X...'\n";
@@ -378,15 +546,15 @@ class ChatbotController extends Controller
                             $has_forbidden = true;
                             \Log::warning('AI response contains forbidden pattern', [
                                 'pattern' => $pattern,
-                                'response' => $aiResponse
+                                'response' => substr($aiResponse, 0, 200)
                             ]);
                             break;
                         }
                     }
                     
-                    // Jika ada kata terlarang, regenerate dengan instruksi lebih keras
+                    // Jika ada kata terlarang, regenerate HANYA 1 KALI
                     if ($has_forbidden) {
-                        \Log::info('Regenerating response due to forbidden content...');
+                        \Log::info('Regenerating response due to forbidden content (ATTEMPT 1/1)...');
                         
                         $strictContext = "⚠️⚠️⚠️ EMERGENCY OVERRIDE - ABSOLUTE RULES ⚠️⚠️⚠️\n";
                         $strictContext .= "YOU ARE STRICTLY FORBIDDEN TO USE:\n";
@@ -439,17 +607,52 @@ class ChatbotController extends Controller
                         if ($retryResponse->successful()) {
                             $retryData = $retryResponse->json();
                             if (isset($retryData['candidates'][0]['content']['parts'][0]['text'])) {
-                                $aiResponse = $retryData['candidates'][0]['content']['parts'][0]['text'];
+                                $retryAiResponse = $retryData['candidates'][0]['content']['parts'][0]['text'];
+                                
+                                // Cek lagi apakah retry masih pakai kata terlarang
+                                $retryStillForbidden = false;
+                                foreach ($forbidden_patterns as $pattern) {
+                                    if (preg_match($pattern, $retryAiResponse)) {
+                                        $retryStillForbidden = true;
+                                        break;
+                                    }
+                                }
+                                
+                                if ($retryStillForbidden) {
+                                    \Log::warning('Retry still contains forbidden content, using fallback', [
+                                        'retry_response' => substr($retryAiResponse, 0, 200)
+                                    ]);
+                                    // Langsung pakai fallback, jangan retry lagi!
+                                    return $this->getFallbackResponse($userMessage, $today_total_donasi, $today_jumlah_donatur, $today_jumlah_csAktif, $today_jumlah_transaksi, $today_avg_donasi, $today_topCS);
+                                } else {
+                                    $aiResponse = $retryAiResponse;
+                                    \Log::info('Retry successful, forbidden content removed');
+                                }
                             }
+                        } else {
+                            \Log::warning('Retry failed, using original response');
+                            // Pakai response original atau fallback
                         }
                     }
                     
                     \Log::info('Gemini API success');
                     
+                    // Save bot response to conversation history
+                    $conversationHistory[] = [
+                        'role' => 'bot',
+                        'message' => $aiResponse,
+                        'timestamp' => now()->toDateTimeString()
+                    ];
+                    
+                    // Store conversation history in session (expires in 30 minutes)
+                    session()->put("chatbot.{$sessionId}.history", $conversationHistory);
+                    session()->put("chatbot.{$sessionId}.last_activity", now()->timestamp);
+                    
                     return response()->json([
                         'success' => true,
                         'response' => $aiResponse,
                         'source' => 'gemini',
+                        'session_id' => $sessionId,
                         'data' => [
                             'today' => [
                                 'total_donasi' => $today_total_donasi,
@@ -620,7 +823,7 @@ class ChatbotController extends Controller
             $response .= "📊 Rata-rata/Donatur: Rp " . number_format($avg_donasi, 0, ',', '.') . "\n\n";
             
             // Only fetch if needed
-            if (!$topCS) {
+            if (!$topCS || (is_object($topCS) && method_exists($topCS, 'isEmpty') && $topCS->isEmpty())) {
                 $topCS = DB::table('laporans')
                     ->select('nama_cs', DB::raw('SUM(jml_perolehan) as total_perolehan'))
                     ->whereDate('tanggal', Carbon::today())
@@ -630,8 +833,19 @@ class ChatbotController extends Controller
                     ->first();
             }
             
-            if ($topCS && (is_object($topCS) ? $topCS->nama_cs : $topCS->first()->nama_cs ?? null)) {
-                $top1 = is_object($topCS) && !$topCS instanceof \Illuminate\Support\Collection ? $topCS : $topCS->first();
+            // Safe check for top CS
+            $top1 = null;
+            if ($topCS) {
+                if (is_object($topCS) && !method_exists($topCS, 'isEmpty')) {
+                    // Single object from ->first()
+                    $top1 = $topCS;
+                } elseif (is_object($topCS) && method_exists($topCS, 'isNotEmpty') && $topCS->isNotEmpty()) {
+                    // Collection
+                    $top1 = $topCS->first();
+                }
+            }
+            
+            if ($top1 && isset($top1->nama_cs)) {
                 $response .= "**Performer Terbaik:**\n";
                 $response .= "🏆 {$top1->nama_cs} dengan Rp " . number_format($top1->total_perolehan, 0, ',', '.') . "\n\n";
             }
@@ -692,6 +906,57 @@ class ChatbotController extends Controller
                 'jumlah_csAktif' => $jumlah_csAktif,
                 'jumlah_donasi' => $jumlah_donasi
             ]
+        ]);
+    }
+    
+    /**
+     * Clear conversation history for a session
+     */
+    public function clearHistory(Request $request)
+    {
+        $sessionId = $request->input('session_id');
+        
+        if ($sessionId) {
+            session()->forget("chatbot.{$sessionId}");
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Conversation history cleared'
+        ]);
+    }
+    
+    /**
+     * Get conversation history for a session
+     */
+    public function getHistory(Request $request)
+    {
+        $sessionId = $request->input('session_id');
+        
+        if (empty($sessionId)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Session ID required'
+            ], 400);
+        }
+        
+        $history = session()->get("chatbot.{$sessionId}.history", []);
+        $lastActivity = session()->get("chatbot.{$sessionId}.last_activity");
+        
+        // Check if session expired (30 minutes)
+        if ($lastActivity && (now()->timestamp - $lastActivity) > 1800) {
+            session()->forget("chatbot.{$sessionId}");
+            return response()->json([
+                'success' => true,
+                'expired' => true,
+                'history' => []
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'history' => $history,
+            'last_activity' => $lastActivity
         ]);
     }
 }

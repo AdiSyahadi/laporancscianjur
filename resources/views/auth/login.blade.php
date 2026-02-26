@@ -222,8 +222,8 @@
   <div class="login-container">
     <div class="login-card">
       <div class="logo-section">
-        <div class="logo-icon">
-          <i class="bi bi-heart-fill"></i>
+        <div class="logo-icon" style="background: white; box-shadow: 0 8px 20px rgba(5,150,105,0.15); display: flex; align-items: center; justify-content: center;">
+          <img src="https://lazalbahjah.org/wp-content/uploads/2024/03/11.png" alt="Logo LAZ Al-Bahjah" style="height:70px;width:70px;object-fit:contain;display:block;" />
         </div>
         <h1 class="app-name">LAZ AL-BAHJAH</h1>
         <p class="app-tagline">Wilayah Barat</p>

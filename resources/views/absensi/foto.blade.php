@@ -7,7 +7,7 @@
   <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
   <link rel="manifest" href="{{ asset('/manifest.json') }}">
   <title>Upload Foto</title>
-  <link rel="stylesheet" href="{{ asset('css/style2.css') }}" />
+  <link rel="stylesheet" href="{{ asset('css/styles17.css') }}" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     body { background: #f5f7fa; }

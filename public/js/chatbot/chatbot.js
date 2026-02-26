@@ -13,6 +13,31 @@ const typingIndicator = document.getElementById('typingIndicator');
 // Get CSRF token
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
+// === SESSION MANAGEMENT ===
+let sessionId = localStorage.getItem('chatbot_session_id');
+let sessionExpiry = localStorage.getItem('chatbot_session_expiry');
+
+// Check if session expired (30 minutes)
+if (sessionExpiry && Date.now() > parseInt(sessionExpiry)) {
+  console.log('Session expired, creating new session');
+  sessionId = null;
+  localStorage.removeItem('chatbot_session_id');
+  localStorage.removeItem('chatbot_session_expiry');
+}
+
+// Generate new session ID if needed
+if (!sessionId) {
+  sessionId = 'chat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  localStorage.setItem('chatbot_session_id', sessionId);
+  // Set expiry to 30 minutes from now
+  localStorage.setItem('chatbot_session_expiry', Date.now() + (30 * 60 * 1000));
+  console.log('New session created:', sessionId);
+} else {
+  console.log('Using existing session:', sessionId);
+  // Update expiry on page load
+  localStorage.setItem('chatbot_session_expiry', Date.now() + (30 * 60 * 1000));
+}
+
 /**
  * Auto-scroll to bottom of chat
  */
@@ -87,10 +112,28 @@ async function getAIResponse(message) {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrfToken
       },
-      body: JSON.stringify({ message: message })
+      body: JSON.stringify({ 
+        message: message,
+        session_id: sessionId // Send session ID
+      })
     });
 
+    // Check if response is actually JSON
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      console.error('Non-JSON response received:', await response.text());
+      return 'Maaf, server mengembalikan response yang tidak valid. Silakan coba lagi atau hubungi admin. 🔧';
+    }
+
     const data = await response.json();
+    
+    // Update session ID if returned (for new sessions)
+    if (data.session_id) {
+      sessionId = data.session_id;
+      localStorage.setItem('chatbot_session_id', sessionId);
+      // Extend expiry
+      localStorage.setItem('chatbot_session_expiry', Date.now() + (30 * 60 * 1000));
+    }
     
     // Debug: log response
     console.log('API Response:', data);
@@ -103,13 +146,13 @@ async function getAIResponse(message) {
       console.error('API Error:', data);
       let errorMsg = data.response || 'Maaf, saya sedang mengalami gangguan. Silakan coba lagi. 🙏';
       if (data.error) {
-        errorMsg += `<br><br><small style="color:#ef4444;">Debug: ${data.error}</small>`;
+        errorMsg += `<br><br><small style="color:#ef4444;">Error: ${data.error}</small>`;
       }
       return errorMsg;
     }
   } catch (error) {
     console.error('Error calling AI:', error);
-    return `Maaf, terjadi kesalahan koneksi. Silakan coba lagi dalam beberapa saat. 🔧<br><br><small style="color:#ef4444;">Debug: ${error.message}</small>`;
+    return `Maaf, terjadi kesalahan koneksi. Silakan coba lagi dalam beberapa saat. 🔧<br><br><small style="color:#ef4444;">Error: ${error.message}</small>`;
   }
 }
 

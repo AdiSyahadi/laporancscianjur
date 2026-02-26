@@ -107,6 +107,12 @@ class GeminiInsightService
                 'response' => $response->body()
             ]);
             
+            // ADDITIVE: Jika quota habis (429), return fallback langsung tanpa retry
+            if ($response->status() == 429) {
+                \Log::warning('Smart Insights: Quota exceeded, using fallback');
+                return $this->getFallbackInsight($data);
+            }
+            
             // Return error message instead of fallback template
             return "Smart insights sedang tidak tersedia - sistem AI mengalami gangguan. Silakan coba lagi dalam beberapa menit.";
             
@@ -202,34 +208,81 @@ Jawab langsung tanpa pembuka:";
 
     private function getFallbackInsight($data)
     {
-        // Fallback insights yang lebih detailed dan actionable
-        $insights = [];
-        
-        if ($data['target_progress'] >= 100) {
-            $insights[] = "🎉 Target harian tercapai {$data['target_progress']}%! Tim menunjukkan konsistensi excellent. Fokus maintenance momentum ini dan evaluasi strategi yang berhasil untuk replikasi besok.";
-        } elseif ($data['target_progress'] >= 75) {
-            $remaining = 100 - $data['target_progress'];
-            $insights[] = "⚡ Progress {$data['target_progress']}% sudah sangat baik, tinggal {$remaining}% lagi. Intensifkan follow-up prospect warm dan optimalkan slot waktu peak hours untuk closing gap.";
-        } elseif ($data['target_progress'] >= 50) {
-            $insights[] = "� Performa 50%+ menunjukkan foundation solid. Evaluasi konversi rate per CS dan fokus coaching untuk CS dengan performance di bawah average agar keseluruhan tim naik.";
-        } else {
-            $current_hour = date('H');
-            $remaining_hours = 17 - $current_hour; // Asumsi kerja sampai jam 5
-            if ($remaining_hours > 0) {
-                $insights[] = "🔄 Progress {$data['target_progress']}% masih bisa dikejar dengan {$remaining_hours} jam tersisa. Prioritaskan lead berkualitas tinggi dan lakukan blitz calling session untuk boost performance.";
-            } else {
-                $insights[] = "📋 Progress hari ini {$data['target_progress']}%. Lakukan review mendalam strategi approach, lead quality, dan timing untuk improvement signifikan besok.";
+        try {
+            \Log::info('=== FALLBACK INSIGHT CALLED ===', ['data_keys' => array_keys($data)]);
+            
+            // Extract data dengan safe access
+            $target_progress = $data['target_progress'] ?? 0;
+            $trend_percentage = $data['trend'] ?? $data['trend_percentage'] ?? 0;
+            $total_revenue = $data['total_revenue'] ?? 0;
+            $total_cs = $data['total_cs'] ?? 0;
+            $total_donors = $data['total_donors'] ?? 0;
+            $top_performer = $data['top_performer'] ?? null;
+            $cs_above_target = $data['cs_above_target'] ?? 0;
+            
+            \Log::info('Fallback extracted data', compact('target_progress', 'trend_percentage', 'total_revenue', 'total_cs'));
+            
+            // Format data untuk tampilan
+            $revenue_formatted = "Rp " . number_format($total_revenue, 0, ',', '.');
+            
+            // Template insight dengan kultur pondok pesantren
+            $insights = [];
+            
+            // Pembuka dengan bismillah/alhamdulillah
+            $insights[] = "Alhamdulillah, hari ini tim fundraising mencatat perolehan {$revenue_formatted} dari {$total_donors} donatur yang telah bersedekah. Saat ini {$total_cs} ustadz/ustadzah CS telah melaporkan aktivitas mereka.";
+            
+            // Progress target (jika ada) dengan bahasa santun
+            if ($target_progress > 0) {
+                if ($target_progress >= 100) {
+                    $insights[] = " Masya Allah, pencapaian hari ini sangat baik dengan progress {$target_progress}%. Semoga konsistensi ini terus terjaga bi idznillah.";
+                } elseif ($target_progress >= 75) {
+                    $remaining = 100 - $target_progress;
+                    $insights[] = " Progress {$target_progress}% sudah sangat baik, InsyaAllah tinggal {$remaining}% lagi untuk mencapai harapan hari ini.";
+                } elseif ($target_progress >= 50) {
+                    $insights[] = " Progress {$target_progress}% menunjukkan kinerja yang baik. Mari kita terus semangat untuk optimalisasi perolehan.";
+                } else {
+                    $current_hour = date('H');
+                    $remaining_hours = 17 - $current_hour;
+                    if ($remaining_hours > 0) {
+                        $insights[] = " Progress {$target_progress}% dengan {$remaining_hours} jam tersisa. Mari tingkatkan ikhtiar dan fokus pada pendekatan yang efektif, InsyaAllah berkah akan mengalir.";
+                    } else {
+                        $insights[] = " Progress {$target_progress}% hari ini. Mari evaluasi strategi untuk peningkatan performa esok hari bi idznillah.";
+                    }
+                }
             }
+            
+            // Top performer dengan apresiasi santun
+            if ($top_performer) {
+                $insights[] = " Barakallahu fiik untuk {$top_performer} sebagai yang terbaik hari ini. Semoga menjadi inspirasi bagi yang lain.";
+            }
+            
+            // CS above target dengan semangat
+            if ($cs_above_target > 0) {
+                $insights[] = " Alhamdulillah, {$cs_above_target} ustadz/ustadzah sudah melampaui harapan harian. Semoga yang lain bisa mengikuti jejak baik ini.";
+            }
+            
+            // Trend analysis dengan bahasa islami
+            if ($trend_percentage > 20) {
+                $insights[] = " Masya Allah, trend menunjukkan peningkatan +{$trend_percentage}% dibanding kemarin. Pertahankan momentum baik ini dengan istiqomah.";
+            } elseif ($trend_percentage > 0) {
+                $insights[] = " Alhamdulillah ada peningkatan +{$trend_percentage}% dibanding kemarin. Mari kita terus tingkatkan ikhtiar dengan penuh tawakkal.";
+            } elseif ($trend_percentage < -20) {
+                $insights[] = " Ada penurunan {$trend_percentage}% dibanding kemarin. InsyaAllah dengan evaluasi dan perbaikan strategi, kita bisa bangkit lebih baik.";
+            } elseif ($trend_percentage < 0) {
+                $insights[] = " Trend menunjukkan sedikit penurunan {$trend_percentage}% dibanding kemarin. Mari optimalkan pendekatan dengan penuh semangat.";
+            }
+            
+            $result = implode('', $insights);
+            \Log::info('Fallback generated successfully', ['length' => strlen($result)]);
+            return $result;
+            
+        } catch (\Exception $e) {
+            \Log::error('FALLBACK INSIGHT EXCEPTION: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'data' => $data
+            ]);
+            return "Bismillah, data operasional sedang diproses. Sistem akan segera menampilkan ringkasan performa tim. Barakallahu fiikum.";
         }
-        
-        // Tambahkan insight tentang trend jika ada
-        if ($data['trend_percentage'] > 20) {
-            $insights[] = " Trend +{$data['trend_percentage']}% vs kemarin sangat encouraging - identifikasi faktor pembeda untuk standardisasi approach.";
-        } elseif ($data['trend_percentage'] < -20) {
-            $insights[] = " Trend {$data['trend_percentage']}% vs kemarin perlu attention - review lead quality, script approach, atau faktor eksternal yang mempengaruhi.";
-        }
-        
-        return implode('', $insights);
     }
 
     private function getRealDataFallbackInsight($data)
@@ -792,6 +845,12 @@ Jawab langsung tanpa pembuka:";
                 }
             }
             
+            // ADDITIVE: Detect quota exceeded (429) dan gunakan fallback yang lebih informatif
+            if ($response->status() == 429) {
+                \Log::warning('Monthly Forecasting: Quota exceeded, using enhanced fallback');
+                return $this->getEnhancedMonthlyFallback($data);
+            }
+            
             \Log::warning('Gemini API failed for monthly forecasting', ['response' => $response->body()]);
             return $this->getMonthlyForecastingFallback($data);
             
@@ -947,5 +1006,51 @@ Jawab langsung tanpa pembuka:";
     {
         $current = $data['current_month'];
         return "Alhamdulillah, di bulan " . $current['month'] . " tim mencatat rata-rata perolehan sebesar Rp " . number_format($current['avg_daily_revenue']) . " per hari. AI insights sedang tidak tersedia. Silakan coba lagi dalam beberapa saat untuk analisis yang lebih detail.";
+    }
+    
+    /**
+     * ADDITIVE: Enhanced fallback untuk monthly forecasting dengan data lengkap
+     */
+    private function getEnhancedMonthlyFallback($data)
+    {
+        $current = $data['current_month'];
+        $last = $data['last_month'];
+        $csActivity = $data['cs_activity_analysis'];
+        $coaching = $data['coaching_insights'];
+        $trend = $data['trend_analysis'];
+        
+        $paragraphs = [];
+        
+        // PARAGRAF 1: Executive Summary
+        $momChange = $current['avg_daily_revenue'] - $last['avg_daily_revenue'];
+        $momDirection = $momChange > 0 ? "peningkatan" : "penurunan";
+        
+        $paragraphs[] = "Alhamdulillah, di bulan " . $current['month'] . " tim fundraising kita mencatat total perolehan sebesar Rp " . number_format($current['total_revenue']) . ". Rata-rata perolehan tim per hari adalah Rp " . number_format($current['avg_daily_revenue']) . " - ini adalah total yang dikumpulkan seluruh tim setiap harinya. Dibandingkan bulan lalu, ada " . $momDirection . " sebesar Rp " . number_format(abs($momChange)) . " per hari.";
+        
+        // PARAGRAF 2: Top Performers
+        if (isset($coaching['top_performers']) && count($coaching['top_performers']['data']) > 0) {
+            $topNames = [];
+            foreach (array_slice($coaching['top_performers']['data'], 0, 3) as $cs) {
+                $topNames[] = $cs['nama_cs'] . " dengan rata-rata Rp " . number_format($cs['avg_daily']) . " per hari";
+            }
+            $paragraphs[] = "Masya Allah, kita patut memberikan apresiasi kepada " . implode(', ', $topNames) . ". Semoga Allah SWT membalas setiap usaha antum dengan pahala yang berlimpah.";
+        }
+        
+        // PARAGRAF 3: Coaching untuk Partial/Inactive
+        if ($csActivity['partial_count'] > 0 || $csActivity['inactive_count'] > 0) {
+            $needSupport = [];
+            if ($csActivity['partial_count'] > 0) {
+                $needSupport[] = $csActivity['partial_count'] . " CS yang aktivitasnya belum konsisten";
+            }
+            if ($csActivity['inactive_count'] > 0) {
+                $needSupport[] = $csActivity['inactive_count'] . " CS yang belum aktif bulan ini";
+            }
+            $paragraphs[] = "Untuk " . implode(' dan ', $needSupport) . ", InsyaAllah kita bisa saling support dan berbagi tips agar bisa mencapai potensi maksimal. Barakallahu, mari kita jadikan ini momentum untuk saling menguatkan.";
+        }
+        
+        // PARAGRAF 4: Proyeksi
+        $paragraphs[] = "Bi idznillah, jika konsistensi ini terus dijaga, proyeksi bulan depan bisa mencapai rata-rata Rp " . number_format($trend['projected_daily_avg_next_month']) . " per hari. Mari kita terus berdoa, berusaha, dan saling support dalam menjalankan amanah ini.";
+        
+        return implode("\n\n", $paragraphs);
     }
 }

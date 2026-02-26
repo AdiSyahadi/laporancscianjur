@@ -12,7 +12,7 @@
   <title>SATU DATA LAZ AL-BAHJAH</title>
 
   <!-- CSS -->
-  <link rel="stylesheet" href="{{ asset('css/style2.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/styles17.css') }}">
 
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"> 
@@ -74,10 +74,10 @@
     <section class="insight-cards">
       <div class="insight-scroll">
         
-        <!-- Card 1: Trend Hari Ini -->
+        <!-- Card 1: Pertumbuhan vs Kemarin -->
         <div class="insight-card trend">
           <div class="insight-header">
-            <i class="bi bi-graph-up-arrow insight-icon"></i>Trend Hari Ini
+            <i class="bi bi-graph-up-arrow insight-icon"></i>Pertumbuhan Harian
           </div>
           <div class="insight-main">
             @if($trend_percentage > 0)
@@ -87,10 +87,10 @@
             @else
               0%
             @endif
-            <div class="insight-main-subtitle">dari kemarin</div>
+            <div class="insight-main-subtitle">vs kemarin</div>
           </div>
           <div class="insight-sub">
-            <i class="bi bi-currency-dollar"></i>Rata-rata: Rp {{ number_format($average_donasi, 0, ',', '.') }}
+            <i class="bi bi-currency-dollar"></i>Rata-rata donasi: Rp {{ number_format($average_donasi, 0, ',', '.') }}
           </div>
         </div>
 
@@ -162,10 +162,20 @@
     <span>Partnership</span>
   </a>
 
-  <!-- Row 2 -->
   <a href="{{ url('/kalkulator') }}" class="service">
     <i class="bi bi-calculator"></i>
     <span>Kalkulator</span>
+  </a>
+
+  <!-- Row 2 -->
+  <a href="{{ url('/blokir-cs') }}" class="service">
+    <i class="bi bi-person-x"></i>
+    <span>Blokir CS</span>
+  </a>
+
+  <a href="{{ url('/status-cs') }}" class="service">
+    <i class="bi bi-person-check"></i>
+    <span>Status CS</span>
   </a>
 
   <a href="{{ url('/absen-cs') }}" class="service">
@@ -270,20 +280,22 @@
         <div class="forecasting-summary">
           <div class="summary-item">
             <i class="bi bi-people"></i>
-            <span><strong>{{ $forecasting_summary['total_cs_7day'] ?? $jumlah_csAktif }}</strong> CS Historical</span>
+            <span><strong>{{ $forecasting_summary['total_cs_monthly'] ?? $jumlah_csAktif }}</strong> CS Active</span>
           </div>
           <div class="summary-item">
-            <i class="bi bi-calendar-week"></i>
-            <span>7-Day Avg: <strong>Rp {{ number_format($forecasting_summary['avg_daily_7day'] ?? 0, 0, ',', '.') }}</strong></span>
+            <i class="bi bi-calendar-month"></i>
+            <span>Monthly Avg: <strong>Rp {{ number_format($forecasting_summary['avg_daily_monthly'] ?? 0, 0, ',', '.') }}</strong></span>
+            <small style="display: block; font-size: 0.75rem; color: #666; margin-top: 0.25rem;">Rata-rata perolehan harian bulan ini</small>
           </div>
           <div class="summary-item">
-            <i class="bi bi-graph-{{ ($forecasting_summary['growth_7day'] ?? 0) >= 0 ? 'up' : 'down' }}"></i>
-            <span>Growth Trend: <strong>{{ ($forecasting_summary['growth_7day'] ?? 0) >= 0 ? '+' : '' }}{{ number_format($forecasting_summary['growth_7day'] ?? 0, 1) }}%</strong></span>
+            <i class="bi bi-graph-{{ ($forecasting_summary['mom_growth'] ?? 0) >= 0 ? 'up' : 'down' }}"></i>
+            <span>MoM Growth: <strong>{{ ($forecasting_summary['mom_growth'] ?? 0) >= 0 ? '+' : '' }}{{ number_format($forecasting_summary['mom_growth'] ?? 0, 1) }}%</strong></span>
+            <small style="display: block; font-size: 0.75rem; color: #666; margin-top: 0.25rem;">Pertumbuhan dibanding bulan lalu</small>
           </div>
         </div>
       </div>
       <div class="forecasting-footer">
-        <span><i class="bi bi-cpu"></i> 7-Day Analysis</span>
+        <span><i class="bi bi-cpu"></i> Monthly Analysis</span>
         <span class="forecast-badge"><i class="bi bi-robot"></i> AI Forecasting</span>
       </div>
     </section>
@@ -332,6 +344,16 @@
                 <div>
                   <p class="cs-nama">{{ $cs->nama_cs }}</p>
                   <p class="cs-tim">{{ $cs->tim }}</p>
+                  <!-- Status Badge -->
+                  @if($cs->is_blocked)
+                    <span class="cs-status-badge blocked">
+                      <i class="bi bi-x-circle-fill"></i> Not Active
+                    </span>
+                  @else
+                    <span class="cs-status-badge active">
+                      <i class="bi bi-check-circle-fill"></i> Active
+                    </span>
+                  @endif
                 </div>
               </div>
               <div class="cs-perolehan">
@@ -406,12 +428,18 @@
       let tanda = persen >= 60 ? '+' : '-';
       let ikon = persen >= 100 ? '🎉' : persen >= 60 ? '🟡' : '💸';
       let lebarBar = Math.min(persen, 100);
+      
+      // Status Badge untuk modal
+      let statusBadge = cs.is_blocked 
+        ? '<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:12px;font-size:0.8rem;background:#ef4444;color:white;margin-top:8px;"><i class="bi bi-x-circle-fill"></i> Not Active</span>'
+        : '<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:12px;font-size:0.8rem;background:#10b981;color:white;margin-top:8px;"><i class="bi bi-check-circle-fill"></i> Active</span>';
 
       document.getElementById('csModalBody').innerHTML = `
         <div style="text-align:center;">
           <img src="{{ asset('images/icon.png') }}" style="border-radius:50%; margin-bottom:10px; width:60px; height:60px;" />
           <h3>${cs.nama_cs}</h3>
           <p><b>Tim:</b> ${cs.tim}</p>
+          <p><b>Status:</b> ${statusBadge}</p>
           <p><b>Perolehan:</b> Rp ${parseInt(cs.total_perolehan).toLocaleString('id-ID')}</p>
           <p><b>Target Harian:</b> Rp ${parseInt(cs.target_harian).toLocaleString('id-ID')}</p>
           <p style="color:${warnaPersen};"><b>${ikon} ${tanda}${Math.abs(persen).toFixed(1)}% dari target</b></p>
@@ -441,7 +469,7 @@
         <i class="bi bi-robot"></i>
         <span>Chat AI</span>
       </a>
-      <a href="{{ url('https://abbarat.abdashboard.com/')  }}" class="menu-item">
+      <a href="{{ url('https://admin.abdashboard.com/')  }}" class="menu-item">
         <i class="bi bi-person-fill"></i>
         <span>Admin</span>
       </a>
@@ -452,7 +480,7 @@
   <script>
     console.log('📦 Loading script3.js...');
   </script>
-  <script src="{{ asset('js/script3.js') }}"></script>
+  <script src="{{ asset('js/scripts3.js') }}"></script>
   <script>
     console.log('✅ script3.js loaded');
     console.log('📦 Loading html5-qrcode...');
@@ -509,7 +537,7 @@
   <script>
     console.log('📦 Loading user-profile.js...');
   </script>
-  <script src="{{ asset('js/user-profile.js') }}" defer></script>
+  <script src="{{ asset('js/user-profiles4.js') }}" defer></script>
   
   <!-- PWA JS - DISABLED FOR DEBUGGING -->
   <!--

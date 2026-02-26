@@ -14,9 +14,13 @@ class HomeController extends Controller
     {
         $today = Carbon::today();
 
-        // Data performa CS untuk hari ini - JOIN dengan target untuk ambil tim
+        // Data performa CS untuk hari ini - JOIN dengan target dan cs_blocks untuk status
         $csPerformances = DB::table('laporans')
             ->leftJoin('target_harian_cs', 'laporans.nama_cs', '=', 'target_harian_cs.nama_cs')
+            ->leftJoin('cs_blocks', function($join) use ($today) {
+                $join->on(DB::raw('laporans.nama_cs COLLATE utf8mb4_unicode_ci'), '=', DB::raw('cs_blocks.nama_cs COLLATE utf8mb4_unicode_ci'))
+                     ->where('cs_blocks.status', '=', 'Diblokir');
+            })
             ->select(
                 'laporans.nama_cs',
                 DB::raw('COALESCE(target_harian_cs.tim, laporans.tim) as tim'),  // Prioritas tim dari target
@@ -32,10 +36,11 @@ class HomeController extends Controller
                     ) as jumlah_donasi
                 "),
                 DB::raw('COALESCE(SUM(laporans.jml_database), 0) as jml_database'),
-                'target_harian_cs.target_harian'
+                'target_harian_cs.target_harian',
+                DB::raw('CASE WHEN cs_blocks.id IS NOT NULL THEN 1 ELSE 0 END as is_blocked')  // Status blocked
             )
             ->whereDate('laporans.tanggal', $today)
-            ->groupBy('laporans.nama_cs', 'target_harian_cs.tim', 'laporans.tim', 'target_harian_cs.target_harian')
+            ->groupBy('laporans.nama_cs', 'target_harian_cs.tim', 'laporans.tim', 'target_harian_cs.target_harian', 'cs_blocks.id')
             ->orderByDesc('total_perolehan')
             ->limit(25)
             ->get();

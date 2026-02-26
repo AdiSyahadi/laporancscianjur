@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tentang Aplikasi - AB Barat Dashboard</title>
+  <title>Tentang Aplikasi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <style>
     * {
@@ -106,7 +106,7 @@
     .hero-icon {
       width: 80px;
       height: 80px;
-      background: rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.95);
       border-radius: 20px;
       display: flex;
       align-items: center;
@@ -116,6 +116,14 @@
       backdrop-filter: blur(10px);
       position: relative;
       z-index: 1;
+      padding: 0.75rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .hero-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .hero-title {
@@ -433,10 +441,10 @@
 
     <div class="hero-section">
       <div class="hero-icon">
-        <i class="bi bi-robot"></i>
+        <img src="https://lazalbahjah.org/wp-content/uploads/2024/03/11.png" alt="LAZ AL-BAHJAH">
       </div>
-      <h2 class="hero-title">AB Barat Dashboard</h2>
-      <p class="hero-subtitle">AI-Powered Analytics & Management System</p>
+      <h2 class="hero-title">SATU DATA</h2>
+      <p class="hero-subtitle">LAZ AL BAHJAH WILAYAH BARAT</p>
       <span class="hero-version">v2.0 - Enterprise Edition</span>
     </div>
 
@@ -621,17 +629,17 @@
     </div>
 
     <div class="footer-section">
-      <div class="footer-logo">AB BARAT</div>
+      <!--<div class="footer-logo">AB BARAT</div>-->
       <p class="footer-text">
         Powered by AI • Built with Modern Technology
       </p>
-      <div class="footer-links">
-        <a href="#" class="footer-link">Privacy Policy</a>
-        <a href="#" class="footer-link">Terms of Service</a>
-        <a href="#" class="footer-link">Support</a>
-      </div>
+      <!--<div class="footer-links">-->
+      <!--  <a href="#" class="footer-link">Privacy Policy</a>-->
+      <!--  <a href="#" class="footer-link">Terms of Service</a>-->
+      <!--  <a href="#" class="footer-link">Support</a>-->
+      <!--</div>-->
       <p class="copyright">
-        © 2025 AB Barat Dashboard. All rights reserved.
+        © 2025 Team IT AB BARAT.
       </p>
     </div>
   </div>
