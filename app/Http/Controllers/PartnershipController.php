@@ -26,10 +26,10 @@ class PartnershipController extends Controller
             'hasil_dari' => 'nullable|string|max:255',
             'nama_donatur' => 'required|string|max:255',
             'no_hp' => 'nullable|string|max:20',
-            'nama_bank' => 'nullable|string|max:100',
-            'no_rek' => 'nullable|string|max:50',
             'jml_perolehan' => 'nullable|integer',
             'keterangan' => 'nullable|string',
+            'nama_bank' => 'nullable|string|max:255',
+            'no_rek' => 'nullable|string|max:50',
         ]);
 
         // Set hasil_dari as Partnership if not specified

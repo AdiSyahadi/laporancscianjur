@@ -128,32 +128,20 @@
           </div>
         </div>
 
-        <!-- Data Bank Section -->
+        <!-- Informasi Bank Section -->
         <div class="form-section">
-          <h2><i class="bi bi-credit-card"></i> Informasi Bank</h2>
-          
+          <h2><i class="bi bi-bank"></i> Informasi Bank</h2>
+
           <div class="form-group">
             <label class="form-label" for="nama_bank">
-              <i class="bi bi-bank"></i> Nama Bank
+              <i class="bi bi-building"></i> Nama Bank
             </label>
-            <select name="nama_bank" id="nama_bank" class="form-select">
-              <option value="" disabled selected>Pilih Bank</option>
-              <option value="Bank BRI" {{ old('nama_bank') == 'Bank BRI' ? 'selected' : '' }}>Bank BRI</option>
-              <option value="Bank Mandiri" {{ old('nama_bank') == 'Bank Mandiri' ? 'selected' : '' }}>Bank Mandiri</option>
-              <option value="Bank BNI" {{ old('nama_bank') == 'Bank BNI' ? 'selected' : '' }}>Bank BNI</option>
-              <option value="Bank BCA" {{ old('nama_bank') == 'Bank BCA' ? 'selected' : '' }}>Bank BCA</option>
-              <option value="Bank Syariah Indonesia" {{ old('nama_bank') == 'Bank Syariah Indonesia' ? 'selected' : '' }}>Bank Syariah Indonesia</option>
-              <option value="Bank BTN" {{ old('nama_bank') == 'Bank BTN' ? 'selected' : '' }}>Bank BTN</option>
-              <option value="Bank CIMB Niaga" {{ old('nama_bank') == 'Bank CIMB Niaga' ? 'selected' : '' }}>Bank CIMB Niaga</option>
-              <option value="Bank Permata" {{ old('nama_bank') == 'Bank Permata' ? 'selected' : '' }}>Bank Permata</option>
-              <option value="Bank Danamon" {{ old('nama_bank') == 'Bank Danamon' ? 'selected' : '' }}>Bank Danamon</option>
-              <option value="Bank Muamalat" {{ old('nama_bank') == 'Bank Muamalat' ? 'selected' : '' }}>Bank Muamalat</option>
-            </select>
+            <input type="text" name="nama_bank" id="nama_bank" class="form-input" value="{{ old('nama_bank') }}" placeholder="Contoh: BCA, BRI, Mandiri" />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="no_rek">
-              <i class="bi bi-credit-card-2-front"></i> Nomor Rekening
+              <i class="bi bi-credit-card"></i> No Rekening
             </label>
             <input type="text" name="no_rek" id="no_rek" class="form-input" value="{{ old('no_rek') }}" placeholder="Contoh: 1234567890" />
           </div>

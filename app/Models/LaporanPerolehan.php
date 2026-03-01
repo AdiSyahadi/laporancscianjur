@@ -11,17 +11,15 @@ class LaporanPerolehan extends Model
 
     protected $table = 'laporans'; // Tabel yang digunakan
 
-    // Field yang bisa diisi (fillable)
+    // Field yang bisa diisi (fillable) — disesuaikan dengan struktur tabel DB
     protected $fillable = [
-        'id',
         'tanggal',
         'tim',
         'nama_cs',
         'perolehan_jam',
         'jml_database',
         'jml_perolehan',
-        'nama_bank',
-        'no_rek',
+        'rekening_tujuan',
         'did',
         'nama_donatur',
         'kode_negara',
@@ -31,9 +29,12 @@ class LaporanPerolehan extends Model
         'prg_cross_selling',
         'adsense',
         'e_commerce',
+        'program_utama',
         'nama_produk',
         'zakat',
+        'wakaf',
         'nama_platform',
+        'jenis_konten',
         'kat_donatur',
         'jenis_kelamin',
         'email',
@@ -43,5 +44,8 @@ class LaporanPerolehan extends Model
         'channel',
         'fundraiser',
         'keterangan',
+        'nama_bank',
+        'no_rek',
+        'sudah_dihubungi',
     ];
 }

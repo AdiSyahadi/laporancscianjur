@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\CustomerService;
-use App\Models\DataPegawai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,8 +14,8 @@ class AbsensiController extends Controller
      */
     public function create()
     {
-        // Ambil nama customer service dari tabel
-        $csList = DataPegawai::pluck('nama_pegawai');
+        // Ambil nama customer service dari tabel customer_services
+        $csList = CustomerService::orderBy('name')->pluck('name');
         return view('absensi.form', compact('csList'));
     }
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AbsenCs;
 use App\Models\CustomerService;
-use App\Models\DataPegawai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,7 +13,7 @@ class AbsenCsController extends Controller
     public function create()
     {
         // Ambil nama CS dari tabel customer_services
-        $nama_cs = DataPegawai::pluck('nama_pegawai'); // Sesuaikan jika field bukan 'name'
+        $nama_cs = CustomerService::orderBy('name')->pluck('name');
         return view('absen.create', compact('nama_cs'));
     }
 

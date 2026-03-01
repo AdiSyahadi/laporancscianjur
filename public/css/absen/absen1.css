@@ -4,13 +4,6 @@ body {
     padding: 0;
 }
 
-.app-container {
-    max-width: 100%;
-    width: 100%;
-    margin: 0 auto;
-    padding: 0;
-    box-sizing: border-box;
-}
 
 .absen-header { 
     background: white; 

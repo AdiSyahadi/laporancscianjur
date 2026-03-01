@@ -186,103 +186,48 @@
         <input type="text" name="jml_perolehan" id="jml_perolehan" />
 
         <div class="crm-section">
-          <h2><i class="bi bi-bar-chart-fill"></i> Pilih Hasil Dari</h2>
-          
-          <label for="hasil_dari"><i class="bi bi-tag-fill"></i> Hasil Dari</label>
-        <select name="hasil_dari" id="hasil_dari" class="select2">
-            <option disabled selected>Select an option</option>
-            <option value="Cross Selling">Cross Selling</option>
-            <option value="Infaq">Infaq</option>
-            <option value="Wakaf">Wakaf</option>
-            <option value="Produk">Produk</option>
-            <option value="Zakat">Zakat</option>
-            <option value="Platform">Platform</option>
-        </select>
-
-
-          <label for="followup_wa"><i class="bi bi-alarm-fill"></i> Jenis Waktu</label>
-          <select name="followup_wa" id="followup_wa" class="select2">
-            <option disabled selected>Select an option</option>
-            <option value="Subuh">Subuh</option>
-            <option value="Jumat">Jumat</option>
-            <option value="Harian">Harian</option>
-        </select>
-        </div>
-
-        <div class="crm-section">
           <h2><i class="bi bi-diagram-3-fill"></i> Hasil Dari</h2>
           
           <label for="prg_cross_selling"><i class="bi bi-arrow-left-right"></i> Cross Selling</label>
         <select name="prg_cross_selling" id="prg_cross_selling" class="select2">
             <option disabled selected>Select an option</option>
-            <option value="Produk">Produk</option>
-            <option value="Program AB Barat">Program AB Barat</option>
-            <option value="Program Cabang">Program Cabang</option>
-            <option value="Wakaf AB Barat">Wakaf AB Barat</option>
-            <option value="AB Chicken/Berkah Box">AB Chicken/Berkah Box</option>
-            <option value="Program Ramadhan">Program Ramadhan</option>
-            <option value="Wakaf Cabang">Wakaf Cabang</option>
             <option value="Wakaf Quran">Wakaf Quran</option>
             <option value="Umroh/haji">Umroh/haji</option>
-            <option value="Qurban">Qurban</option>
             <option value="Palestina">Palestina</option>
-            <option value="TOBETOSI">TOBETOSI</option>
-            <option value="Dana Sosial">Dana Sosial</option>
         </select>
 
-          <label for="zakat"><i class="bi bi-star-fill"></i> Zakat</label>
+          <label for="zakat"><i class="bi bi-star-fill"></i> Rekening Zakat</label>
           <select name="zakat" id="zakat" class="select2">
             <option disabled selected>Select an option</option>
-            <option value="Zakat Maal">Zakat Maal</option>
-            <option value="Zakat Fitrah">Zakat Fitrah</option>
-            <option value="Zakat Penghasilan">Zakat Penghasilan</option>
-            <option value="Zakat Fidyah">Zakat Fidyah</option>
-            <option value="Dana Subhat">Dana Subhat</option>
+            <option value="TUNAI">TUNAI</option>
+            <option value="BSI 751 444 2295">BSI 751 444 2295</option>
         </select>
 
-          <label for="program"><i class="bi bi-building"></i> Wakaf</label>
-          <select name="program" id="program" class="select2">
+          <label for="wakaf"><i class="bi bi-building"></i> Rekening Wakaf</label>
+          <select name="wakaf" id="wakaf" class="select2">
             <option disabled selected>Select an option</option>
-            <option value="Wakaf pembangunan">Wakaf pembangunan</option>
-            <option value="Pembebasan lahan">Pembebasan lahan</option>
-            <option value="Pengadaaan fasilitas">Pengadaaan fasilitas</option>
+            <option value="TUNAI">TUNAI</option>
+            <option value="BSI 7268612418">BSI 7268612418</option>
+            <option value="BSI-7512222158">BSI-7512222158</option>
+            <option value="BSI-7215768974">BSI-7215768974</option>
+            <option value="BSI-7240893813">BSI-7240893813</option>
+            <option value="BSI-7266115867">BSI-7266115867</option>
+            <option value="MUAMALAT-1410036014">MUAMALAT-1410036014</option>
+            <option value="MUAMALAT-1430006039">MUAMALAT-1430006039</option>
         </select>
 
-          <label for="nama_produk"><i class="bi bi-box-seam"></i> Nama Produk</label>
+          <label for="nama_produk"><i class="bi bi-box-seam"></i> Rekening Infaq</label>
           <select name="nama_produk" id="nama_produk" class="select2">
             <option disabled selected>Select an option</option>
-            <option value="Buku Buya Yahya">Buku Buya Yahya</option>
-            <option value="Rendang Santri">Rendang Santri</option>
-            <option value="Al-Quran">Al-Quran</option>
-            <option value="Madu ANH">Madu ANH</option>
-            <option value="Produk MH">Produk MH</option>
-            <option value="Wakaf Tasbih">Wakaf Tasbih</option>
-            <option value="Infaq Qurma">Infaq Qurma</option>
-            <option value="Mukenah">Mukenah</option>
+            <option value="TUNAI">TUNAI</option>
+            <option value="AL BAHJAH PEDULI 7266272655">AL BAHJAH PEDULI 7266272655</option>
+            <option value="MAULID 7251963309">MAULID 7251963309</option>
+            <option value="BSI 751 4444 425">BSI 751 4444 425</option>
+            <option value="BSI 751 444 8889">BSI 751 444 8889</option>
+            <option value="BSI 751 2222 069">BSI 751 2222 069</option>
+            <option value="BSI 751 444 5561">BSI 751 444 5561</option>
         </select>
 
-
-          <label for="nama_platform"><i class="bi bi-globe"></i> Platform</label>
-          <select name="nama_platform" id="nama_platform" class="select2">
-            <option disabled selected>Select an option</option>
-            <option value="Bantu Bersama">Bantu Bersama</option>
-            <option value="Sharing Happyness">Sharing Happyness</option>
-            <option value="Sedekah Online">Sedekah Online</option>
-            <option value="KITA BISA">KITA BISA</option>
-            <option value="AMAL SOLEH">AMAL SOLEH</option>
-            <option value="CHANNELING">CHANNELING</option>
-            <option value="PARTNERSHIP">PARTNERSHIP</option>
-            <option value="DONASI ONLINE">DONASI ONLINE</option>
-            <option value="DONASI ONLINE">INNOVASIA</option>
-        </select>
-
-          <label for="channel"><i class="bi bi-cart-fill"></i> E-Commerce</label>
-          <select name="channel" id="channel" class="select2">
-            <option disabled selected>Select an option</option>
-            <option value="Shopee">Shopee</option>
-            <option value="Lazada">Lazada</option>
-            <option value="Tokopedia">Tokopedia</option>
-        </select>
 
         </div>
 
@@ -364,14 +309,7 @@
                 'kat_donatur': data.kat_donatur,
                 'did': data.did,
                 'nama_donatur': data.nama_donatur,
-                'jenis_kelamin': data.jenis_kelamin,
-                'email': data.email,
-                'alamat': data.alamat,
-                'sosmed_account': data.sosmed_account,
-                'program': data.program,
-                'channel': data.channel,
-                'fundraiser': data.fundraiser,
-                'keterangan': data.keterangan
+                'jenis_kelamin': data.jenis_kelamin
               };
               
               Object.keys(fieldMap).forEach(fieldId => {
@@ -396,7 +334,7 @@
   }
 
   function clearFormFields() {
-    const fields = ['kat_donatur', 'did', 'nama_donatur', 'jenis_kelamin', 'email', 'alamat', 'sosmed_account', 'program', 'channel', 'fundraiser', 'keterangan'];
+    const fields = ['kat_donatur', 'did', 'nama_donatur', 'jenis_kelamin'];
     fields.forEach(fieldId => {
       const field = document.getElementById(fieldId);
       if (field) field.value = '';

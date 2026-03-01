@@ -11,6 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('kenclengs')) return;
         Schema::create('kenclengs', function (Blueprint $table) {
             $table->id();
             $table->timestamps();

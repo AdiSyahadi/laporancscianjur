@@ -29,7 +29,7 @@
       <div class="header-content">
         <div class="brand-section">
           <h1 class="app-title">LAZ AL-BAHJAH</h1>
-          <p class="app-subtitle">Wilayah Barat</p>
+          <p class="app-subtitle">Wilayah Cianjur</p>
         </div>
         <div class="user-section">
           @auth
